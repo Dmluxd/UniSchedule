@@ -2,19 +2,17 @@ import { UniversityId, UniversityInfo, ParsedCatalog, ParserFunction } from './t
 import { parseAutBehestan } from './autParser';
 import { parseKntuBehestan } from './kntuParser';
 import { parseIutBehestan } from './iutParser';
-import { parseNitBehestan } from './nitParser';
+import { parseNitBehestan, parseNoshirvaniCurriculumReport, parseNoshirvaniStudentAcademicReport } from './nit';
 import { parseSbuBehestan } from './sbuParser';
-import { parseNoshirvaniCurriculumReport, parseNoshirvaniStudentAcademicReport } from './noshirvaniAcademicParsers';
 
 export * from './types';
+export * from './nit';
 export * from './helpers';
 export { parseAutBehestan } from './autParser';
 export { parseKntuBehestan } from './kntuParser';
 export { parseIutBehestan } from './iutParser';
-export { parseNitBehestan } from './nitParser';
+export { parseNitBehestan, parseNoshirvaniCurriculumReport, parseNoshirvaniStudentAcademicReport } from './nit';
 export { parseSbuBehestan } from './sbuParser';
-export { parseNoshirvaniCurriculumReport, parseNoshirvaniStudentAcademicReport } from './noshirvaniAcademicParsers';
-export type { CurriculumRelation, CurriculumRelationKind, CurriculumCourse, ParsedCurriculumReport, StudentAcademicCourse, StudentAcademicSummary, ParsedStudentAcademicReport } from './noshirvaniAcademicParsers';
 
 export const SUPPORTED_UNIVERSITIES: UniversityInfo[] = [
   {
