@@ -1,0 +1,108 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import type { Course } from '../src/types/schedule';
+import type { AcademicHistoryCourse, AcademicProfile, CurriculumCourse } from '../src/utils/academic/types';
+import { evaluateCourseEligibility, isRequirementPassed, normalizeAcademicStatus } from '../src/utils/academic/rules';
+import { generateValidScenarios } from '../src/utils/academic/planner';
+
+const curriculumCourse = (courseCode: string, relations: CurriculumCourse['relations'] = []): CurriculumCourse => ({
+  courseCode, courseName: `درس ${courseCode}`, credits: 3, relations
+});
+const historyCourse = (courseCode: string, status: AcademicHistoryCourse['status']): AcademicHistoryCourse => ({
+  courseCode, courseName: `درس ${courseCode}`, credits: 3, status
+});
+const profile = (universityId: string, curriculum: CurriculumCourse[], history: AcademicHistoryCourse[] = []): AcademicProfile => ({
+  universityId, curriculum, history
+});
+const offering = (code: string, sessions: Course['sessions'] = []): Course => ({
+  id: `course-${code}`, code, name: `درس ${code}`, credits: 3, color: 'blue',
+  sessions, createdAt: 1
+});
+
+test('status parser does not guess the meaning of مصوب', () => {
+  assert.equal(normalizeAcademicStatus('مصوب'), 'unknown');
+  assert.equal(normalizeAcademicStatus('مردود'), 'failed');
+  assert.equal(normalizeAcademicStatus('حذف'), 'dropped');
+  assert.equal(normalizeAcademicStatus('مصوب', { مصوب: 'passed' }), 'passed');
+});
+
+test('all prerequisites are independent AND requirements', () => {
+  const dependent = curriculumCourse('33333', [
+    { kind: 'prerequisite', courseCode: '11111' },
+    { kind: 'prerequisite', courseCode: '22222' }
+  ]);
+  const data = profile('nit', [dependent], [historyCourse('11111', 'passed')]);
+  const result = evaluateCourseEligibility(dependent, data);
+  assert.equal(result.eligible, false);
+  assert.equal(result.reasons.length, 1);
+});
+
+test('a corequisite may be passed previously or selected in the same term', () => {
+  const dependent = curriculumCourse('33333', [{ kind: 'corequisite', courseCode: '11111' }]);
+  const data = profile('nit', [dependent]);
+  assert.equal(evaluateCourseEligibility(dependent, data).eligible, false);
+  assert.equal(evaluateCourseEligibility(dependent, data, new Set(['11111'])).eligible, true);
+});
+
+test('NIT failed prerequisite requires concurrent retake, while allowing the retake alone', () => {
+  const prerequisite = curriculumCourse('11111');
+  const dependent = curriculumCourse('22222', [{ kind: 'prerequisite', courseCode: '11111' }]);
+  const data = profile('nit', [prerequisite, dependent], [historyCourse('11111', 'failed')]);
+  const withoutRetake = evaluateCourseEligibility(dependent, data);
+  assert.equal(withoutRetake.eligible, false);
+  assert.deepEqual(withoutRetake.mandatoryConcurrentCodes, ['11111']);
+  assert.equal(evaluateCourseEligibility(prerequisite, data).eligible, true);
+  assert.equal(evaluateCourseEligibility(dependent, data, new Set(['11111'])).eligible, true);
+});
+
+test('a dropped prerequisite does not activate the NIT failed-prerequisite exception', () => {
+  const dependent = curriculumCourse('22222', [{ kind: 'prerequisite', courseCode: '11111' }]);
+  const data = profile('nit', [dependent], [historyCourse('11111', 'dropped')]);
+  const result = evaluateCourseEligibility(dependent, data);
+  assert.equal(result.eligible, false);
+  assert.deepEqual(result.mandatoryConcurrentCodes, []);
+});
+
+test('a passed course cannot be retaken even if an earlier attempt was failed', () => {
+  const target = curriculumCourse('11111');
+  const data = profile('nit', [target], [
+    historyCourse('11111', 'failed'),
+    historyCourse('11111', 'passed')
+  ]);
+  assert.equal(evaluateCourseEligibility(target, data).eligible, false);
+});
+
+test('a passed equivalent course satisfies the equivalency group and prevents duplicate retake', () => {
+  const a = curriculumCourse('11111', [{ kind: 'equivalent', courseCode: '22222' }]);
+  const b = curriculumCourse('22222');
+  const data = profile('nit', [a, b], [historyCourse('11111', 'passed')]);
+  assert.equal(isRequirementPassed(data, '22222'), true);
+  assert.equal(evaluateCourseEligibility(b, data).eligible, false);
+});
+
+test('conflicting courses cannot be selected together', () => {
+  const a = curriculumCourse('11111', [{ kind: 'conflict', courseCode: '22222' }]);
+  const b = curriculumCourse('22222');
+  const data = profile('nit', [a, b]);
+  assert.equal(evaluateCourseEligibility(a, data, new Set(['22222'])).eligible, false);
+});
+
+test('catalog section codes are matched to their base curriculum course code', () => {
+  const data = profile('nit', [curriculumCourse('12345'), curriculumCourse('67890')]);
+  const result = generateValidScenarios(
+    [offering('12345_01'), offering('67890_02')],
+    data,
+    { minCredits: 6, maxCredits: 6, maxScenarios: 2 }
+  );
+  assert.equal(result.scenarios.length, 1);
+  assert.equal(result.scenarios[0].totalCredits, 6);
+});
+
+test('planner rejects a combination with overlapping class sessions', () => {
+  const data = profile('nit', [curriculumCourse('12345'), curriculumCourse('67890')]);
+  const result = generateValidScenarios([
+    offering('12345_01', [{ id: 'a', day: 'saturday', startTime: '08:00', endTime: '10:00' }]),
+    offering('67890_01', [{ id: 'b', day: 'saturday', startTime: '09:00', endTime: '11:00' }])
+  ], data, { minCredits: 6, maxCredits: 6, maxScenarios: 2 });
+  assert.equal(result.scenarios.length, 0);
+});
