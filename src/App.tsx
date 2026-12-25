@@ -5,6 +5,7 @@ import { CourseListSidebar } from './components/CourseListSidebar';
 import { ExamTimelineView } from './components/ExamTimelineView';
 import { HelpAndRules } from './components/HelpAndRules';
 import { SoftwareUpdateView } from './components/SoftwareUpdateView';
+import { AIPlannerView } from './components/AIPlannerView';
 import { CourseFormModal } from './components/CourseFormModal';
 import { CourseCatalogModal } from './components/CourseCatalogModal';
 import { PlanModal } from './components/PlanModal';
@@ -32,7 +33,7 @@ const DISMISSED_DONATION_KEY = 'unischedule_dismissed_donation_announcement_v1';
 
 export default function App() {
   // Navigation
-  const [activeTab, setActiveTab] = useState<'grid' | 'help' | 'update'>('grid');
+  const [activeTab, setActiveTab] = useState<'grid' | 'help' | 'update' | 'ai-planner'>('grid');
   const [showFriday, setShowFriday] = useState<boolean>(false);
 
   // Catalog State
@@ -836,6 +837,20 @@ export default function App() {
             </div>
 
           </div>
+        )}
+
+        {/* AI course planning: deterministic rule validation with optional model ranking */}
+        {activeTab === 'ai-planner' && (
+          <AIPlannerView
+            catalogCourses={catalogCourses}
+            universityId={studentInfo?.universityId}
+            onAppendPlans={(newPlans) => {
+              setPlans(previous => [...previous, ...newPlans]);
+              if (newPlans.length) setActivePlanId(newPlans[0].id);
+              setPreviewPlan(null);
+              showToast(`${toPersianDigits(newPlans.length)} سناریوی هوشمند به فهرست اضافه شد.`, 'success');
+            }}
+          />
         )}
 
         {/* TAB 2: HELP & REGULATIONS */}
