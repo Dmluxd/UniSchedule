@@ -86,7 +86,7 @@ function cellText(cell?: HTMLTableCellElement): string {
 function numberValue(value: string): number | undefined {
   const normalized = normalizePersianText(value).replace(/,/g, '');
   if (!normalized || normalized === '-' || normalized === '—') return undefined;
-  const parsed = Number(normalized.replace(/٫/g, '.').replace(/,/g, '.'));
+  const parsed = Number(normalized.replace(/[٫,/]/g, '.'));
   return Number.isFinite(parsed) ? parsed : undefined;
 }
 
