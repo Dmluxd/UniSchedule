@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { AlertCircle, CheckCircle2, FileUp, KeyRound, Loader2, LockKeyhole, Sparkles, Trash2 } from 'lucide-react';
 import type { Course, SchedulePlan } from '../types/schedule';
-import { generateValidScenarios, parseNitAcademicReports, type AcademicProfile, type GeneratedScenario } from '../utils/academic';
+import { generateValidScenarios, parseNitAcademicReports, normalizeAcademicStatus, type AcademicProfile, type AcademicStatus, type GeneratedScenario } from '../utils/academic';
 import { toPersianDigits } from '../utils/timeUtils';
 
 interface AIPlannerViewProps {
@@ -21,6 +21,8 @@ export const AIPlannerView: React.FC<AIPlannerViewProps> = ({ catalogCourses, un
   const [report272Name, setReport272Name] = useState('');
   const [profile, setProfile] = useState<AcademicProfile | null>(null);
   const [parseWarnings, setParseWarnings] = useState<string[]>([]);
+  const [detectedStatusLabels, setDetectedStatusLabels] = useState<string[]>([]);
+  const [statusOverrides, setStatusOverrides] = useState<Record<string, AcademicStatus>>({});
   const [scenarios, setScenarios] = useState<GeneratedScenario[]>([]);
   const [notice, setNotice] = useState<Notice | null>(null);
   const [apiKey, setApiKey] = useState('');
@@ -64,7 +66,8 @@ export const AIPlannerView: React.FC<AIPlannerViewProps> = ({ catalogCourses, un
       return;
     }
     try {
-      const parsed = parseNitAcademicReports(report271, report272);
+      const parsed = parseNitAcademicReports(report271, report272, statusOverrides);
+      setDetectedStatusLabels(Array.from(new Set(parsed.history.map(item => item.rawStatus).filter((value): value is string => Boolean(value)))));
       if (!parsed.curriculum.length || !parsed.history.length) {
         setProfile(null);
         setNotice({ type: 'error', message: 'استخراج کامل انجام نشد. نسخه HTML هر دو گزارش و ساختار آن‌ها را بررسی کن.' });
@@ -239,6 +242,30 @@ export const AIPlannerView: React.FC<AIPlannerViewProps> = ({ catalogCourses, un
         </div>
 
         {parseWarnings.length > 0 && <div className="rounded-xl bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-900/50 p-3 space-y-1 text-[11px] text-amber-800 dark:text-amber-200">{parseWarnings.map((warning, index) => <p key={index}>• {warning}</p>)}</div>}
+
+        {detectedStatusLabels.length > 0 && <div className="rounded-2xl border border-amber-200 dark:border-amber-900/50 p-4 space-y-3">
+          <div>
+            <h3 className="text-xs font-extrabold text-amber-800 dark:text-amber-200">بازبینی برچسب‌های وضعیت کارنامه</h3>
+            <p className="text-[11px] text-slate-500 mt-1">وضعیت‌هایی که معنای آن‌ها قطعی نیست، خودکار به قبولی تبدیل نمی‌شوند. برای نمونه «مصوب» تا زمان تأیید تو نامشخص می‌ماند.</p>
+          </div>
+          <div className="grid sm:grid-cols-2 gap-3">
+            {detectedStatusLabels.map(label => <label key={label} className="flex items-center justify-between gap-3 text-xs">
+              <span className="font-bold text-slate-700 dark:text-slate-200">{label}</span>
+              <select value={statusOverrides[label] || normalizeAcademicStatus(label)} onChange={event => {
+                setStatusOverrides(previous => ({ ...previous, [label]: event.target.value as AcademicStatus }));
+                setProfile(null);
+                setScenarios([]);
+              }} className="rounded-lg border border-slate-200 dark:border-[#383a40] bg-slate-50 dark:bg-[#111214] px-2 py-2 text-xs">
+                <option value="passed">قبول‌شده</option>
+                <option value="failed">مردود</option>
+                <option value="dropped">حذف‌شده</option>
+                <option value="in_progress">در حال اخذ</option>
+                <option value="unknown">نامشخص / تأییدنشده</option>
+              </select>
+            </label>)}
+          </div>
+          <button type="button" onClick={parseReports} className="rounded-xl bg-amber-600 hover:bg-amber-700 text-white px-4 py-2.5 text-xs font-bold">اعمال وضعیت‌ها و پردازش مجدد</button>
+        </div>}
 
         <div className="rounded-2xl border border-slate-200 dark:border-[#303137] p-4 space-y-3">
           <h2 className="text-sm font-extrabold text-slate-800 dark:text-slate-100">محدوده انتخاب واحد</h2>
