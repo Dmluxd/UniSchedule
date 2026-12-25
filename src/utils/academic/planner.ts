@@ -1,6 +1,6 @@
 import type { Course } from '../../types/schedule';
 import { validateCourse } from '../timeUtils';
-import { evaluateCourseEligibility, findCourseRelations, matchCatalogCourse, validateSelectedCurriculum } from './rules';
+import { evaluateCourseEligibility, findCourseRelations, isRequirementPassed, validateSelectedCurriculum } from './rules';
 import type { AcademicProfile, CurriculumCourse, PlanningOptions, PlanningResult, GeneratedScenario } from './types';
 
 const codeKey = (value?: string) => {
@@ -41,7 +41,7 @@ export function generateValidScenarios(
   const maxScenarios = Math.max(1, Math.min(20, options.maxScenarios ?? 5));
   const maxSearchNodes = Math.max(100, options.maxSearchNodes ?? 12000);
   const preferred = new Set((options.preferredCourseCodes || []).map(codeKey));
-  const passedCodes = new Set(profile.history.filter(history => history.status === 'passed').map(history => codeKey(history.courseCode)));
+  const passedCodes = new Set(profile.curriculum.filter(item => isRequirementPassed(profile, item.courseCode)).map(item => codeKey(item.courseCode)));
   const candidates = profile.curriculum
     .filter(item => !passedCodes.has(codeKey(item.courseCode)))
     .flatMap(item => catalog
