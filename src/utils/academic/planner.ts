@@ -50,6 +50,7 @@ export function generateValidScenarios(
 
   const scenarios: GeneratedScenario[] = [];
   let exploredNodes = 0;
+  const availableCodes = new Set(candidates.map(item => codeKey(item.curriculum.courseCode)));
   const selectedCurriculum: CurriculumCourse[] = [];
   const selectedCourses: Course[] = [];
 
@@ -80,7 +81,7 @@ export function generateValidScenarios(
 
     const { curriculum, catalog: candidate } = candidates[index];
     const selectedCodes = new Set(selectedCurriculum.map(item => codeKey(item.courseCode)));
-    const eligibility = evaluateCourseEligibility(curriculum, profile, selectedCodes);
+    const eligibility = evaluateCourseEligibility(curriculum, profile, selectedCodes, availableCodes);
     const requiredRetakesPresent = eligibility.mandatoryConcurrentCodes.every(code => selectedCodes.has(code));
     const canAdd = eligibility.eligible && requiredRetakesPresent &&
       !hasAcademicConflict(curriculum, selectedCurriculum, profile) &&
