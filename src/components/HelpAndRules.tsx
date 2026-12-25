@@ -54,6 +54,22 @@ export const HelpAndRules: React.FC = () => {
 
       </div>
 
+      <div className="bg-white dark:bg-[#1c1d21] rounded-2xl border border-indigo-200 dark:border-[#00B87C]/50 p-5 shadow-xs space-y-3">
+        <div className="flex items-center gap-2 text-indigo-600 dark:text-emerald-400">
+          <Sparkles className="w-5 h-5" />
+          <h3 className="text-sm font-bold text-slate-800 dark:text-slate-100">تولید هوشمند سناریوهای انتخاب واحد</h3>
+        </div>
+        <ul className="list-disc pr-5 space-y-2 text-xs text-slate-600 dark:text-slate-400 leading-6">
+          <li>گزارش ۱۱۰ برای دروس ارائه‌شده، گزارش ۲۷۱ برای چارت و روابط آموزشی و گزارش ۲۷۲ برای سوابق تحصیلی استفاده می‌شوند.</li>
+          <li>بازه انتخاب واحد از ۱۲ تا ۲۴ واحد است؛ اگر حداقل و حداکثر برابر باشند، دقیقاً همان تعداد واحد لازم است.</li>
+          <li>تمام پیش‌نیازها مستقل و الزامی‌اند؛ پیش‌نیاز عادی باید در ترم گذشته پاس شده باشد. هم‌نیاز باید قبلاً پاس شده یا همراه درس انتخاب شود.</li>
+          <li>از هر گروه دروس معادل که هنوز پاس نشده، حداکثر یک درس در یک سناریو انتخاب می‌شود. پاس‌شدن یکی از معادل‌ها، بقیه همان گروه را نیز از نظر آن الزام پوشش می‌دهد.</li>
+          <li>برای نوشیروانی، اگر پیش‌نیازی قبلاً مردود شده باشد، تکرار آن باید هم‌زمان با درس وابسته باشد؛ خود درس مردودی را می‌توان به‌تنهایی تکرار کرد. حذف‌شدن به‌تنهایی این استثنا را فعال نمی‌کند.</li>
+          <li>تداخل کلاس، امتحان و دروس متضاد مانع ساخت سناریوی نامعتبر می‌شوند. مدل هوش مصنوعی فقط سناریوهای معتبر را رتبه‌بندی می‌کند و حق تغییر یا نادیده‌گرفتن قوانین را ندارد.</li>
+          <li>هر بار تولید هوشمند، سناریوهای تازه به فهرست مشترک اضافه می‌شوند؛ سناریوهای قبلی حذف یا جایگزین نمی‌شوند و همه قابل ویرایش و حذف هستند.</li>
+        </ul>
+      </div>
+
       {/* UX Features & Tips */}
       <div className="bg-white dark:bg-[#1c1d21] rounded-2xl border border-indigo-200 dark:border-[#00B87C]/50 p-5 shadow-xs space-y-4 transition-colors duration-200">
         <h3 className="text-sm font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2">
