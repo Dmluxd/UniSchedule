@@ -82,8 +82,7 @@ export function generateValidScenarios(
     const { curriculum, catalog: candidate } = candidates[index];
     const selectedCodes = new Set(selectedCurriculum.map(item => codeKey(item.courseCode)));
     const eligibility = evaluateCourseEligibility(curriculum, profile, selectedCodes, availableCodes);
-    const requiredRetakesPresent = eligibility.mandatoryConcurrentCodes.every(code => selectedCodes.has(code));
-    const canAdd = eligibility.eligible && requiredRetakesPresent &&
+    const canAdd = eligibility.eligible &&
       !hasAcademicConflict(curriculum, selectedCurriculum, profile) &&
       !hasScheduleConflict(candidate, selectedCourses);
 
