@@ -81,7 +81,8 @@ export function isRequirementPassed(profile: AcademicProfile, code: string): boo
 export function evaluateCourseEligibility(
   course: CurriculumCourse,
   profile: AcademicProfile,
-  selectedCodes: Set<string> = new Set()
+  selectedCodes: Set<string> = new Set(),
+  availableCodes: Set<string> = selectedCodes
 ): EligibilityResult {
   const reasons: string[] = [];
   const mandatoryConcurrentCodes: string[] = [];
@@ -98,7 +99,7 @@ export function evaluateCourseEligibility(
     const failedBefore = hasFailed(profile, prerequisiteCode);
     if (profile.universityId === 'nit' && failedBefore) {
       mandatoryConcurrentCodes.push(prerequisiteCode);
-      if (!selectedCodes.has(prerequisiteCode)) {
+      if (!selectedCodes.has(prerequisiteCode) && !availableCodes.has(prerequisiteCode)) {
         reasons.push(`درس پیش‌نیاز مردودی ${prerequisiteCode} باید هم‌زمان با این درس تکرار شود.`);
       }
       continue;
@@ -108,7 +109,7 @@ export function evaluateCourseEligibility(
   }
 
   for (const corequisiteCode of relationCodes(course, 'corequisite')) {
-    if (!isRequirementPassed(profile, corequisiteCode) && !selectedCodes.has(corequisiteCode)) {
+    if (!isRequirementPassed(profile, corequisiteCode) && !selectedCodes.has(corequisiteCode) && !availableCodes.has(corequisiteCode)) {
       reasons.push(`هم‌نیاز ${corequisiteCode} باید قبلاً پاس شده یا در همین ترم اخذ شود.`);
     }
   }
@@ -135,7 +136,7 @@ export function validateSelectedCurriculum(
   const codes = new Set(selected.map(course => cleanCode(course.courseCode)));
   const errors: string[] = [];
   for (const course of selected) {
-    const result = evaluateCourseEligibility(course, profile, codes);
+    const result = evaluateCourseEligibility(course, profile, codes, codes);
     // A course is checked against the full selection, but its own code must not count as a conflict.
     errors.push(...result.reasons.map(reason => `${course.courseName}: ${reason}`));
   }
