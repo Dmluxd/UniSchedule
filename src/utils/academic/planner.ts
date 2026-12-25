@@ -37,7 +37,7 @@ export function generateValidScenarios(
   profile: AcademicProfile,
   options: PlanningOptions
 ): PlanningResult {
-  const minCredits = Math.max(0, options.minCredits);
+  const minCredits = Math.min(24, Math.max(0, options.minCredits));
   const maxCredits = Math.min(24, Math.max(minCredits, options.maxCredits));
   const maxScenarios = Math.max(1, Math.min(20, options.maxScenarios ?? 5));
   const maxSearchNodes = Math.max(100, options.maxSearchNodes ?? 12000);
