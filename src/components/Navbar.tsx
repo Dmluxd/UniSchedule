@@ -106,7 +106,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                     {p.name}
                   </span>
                   <span className="text-[10px] text-slate-500 dark:text-slate-400 font-medium block mt-0.5">
-                    {toPersianDigits(p.courses.length)} درس
+                    {toPersianDigits(p.courses.length)} درس • {p.source === 'ai' ? 'ساخته‌شده با هوش مصنوعی' : 'دستی'}
                   </span>
                 </div>
               </div>
