@@ -3,7 +3,11 @@ import { validateCourse } from '../timeUtils';
 import { evaluateCourseEligibility, findCourseRelations, matchCatalogCourse, validateSelectedCurriculum } from './rules';
 import type { AcademicProfile, CurriculumCourse, PlanningOptions, PlanningResult, GeneratedScenario } from './types';
 
-const codeKey = (value?: string) => (value || '').replace(/[^0-9a-z]/gi, '');
+const codeKey = (value?: string) => {
+  const normalized = (value || '').replace(/[۰-۹]/g, digit => String(digit.charCodeAt(0) - 1776)).trim();
+  const base = normalized.match(/^(\\d{5,10})(?:[_\\-/\\s]|$)/)?.[1];
+  return base || normalized.replace(/[^0-9a-z]/gi, '');
+};
 
 function hasAcademicConflict(candidate: CurriculumCourse, selected: CurriculumCourse[], profile: AcademicProfile): boolean {
   const candidateRelations = findCourseRelations(profile, candidate);
@@ -37,11 +41,14 @@ export function generateValidScenarios(
   const maxScenarios = Math.max(1, Math.min(20, options.maxScenarios ?? 5));
   const maxSearchNodes = Math.max(100, options.maxSearchNodes ?? 12000);
   const preferred = new Set((options.preferredCourseCodes || []).map(codeKey));
-  const catalogByCode = new Map(catalog.map(course => [codeKey(course.code), course]));
+  const passedCodes = new Set(profile.history.filter(history => history.status === 'passed').map(history => codeKey(history.courseCode)));
   const candidates = profile.curriculum
-    .filter(item => catalogByCode.has(codeKey(item.courseCode)))
-    .map(item => ({ curriculum: item, catalog: catalogByCode.get(codeKey(item.courseCode))! }))
-    .filter(item => !profile.history.some(history => codeKey(history.courseCode) === codeKey(item.curriculum.courseCode) && history.status === 'passed'))
+    .filter(item => !passedCodes.has(codeKey(item.courseCode)))
+    .flatMap(item => catalog
+      .filter(offering => codeKey(offering.code) === codeKey(item.courseCode))
+      .map(offering => ({ curriculum: item, catalog: offering })))
+  const matchedCurriculumCodes = new Set(candidates.map(item => codeKey(item.curriculum.courseCode)))
+  const eligibleCurriculumCount = profile.curriculum.filter(item => !passedCodes.has(codeKey(item.courseCode))).length
     .sort((a, b) => {
       const aPreferred = preferred.has(codeKey(a.curriculum.courseCode)) || Boolean(a.catalog.isStarred);
       const bPreferred = preferred.has(codeKey(b.curriculum.courseCode)) || Boolean(b.catalog.isStarred);
@@ -83,6 +90,7 @@ export function generateValidScenarios(
     const selectedCodes = new Set(selectedCurriculum.map(item => codeKey(item.courseCode)));
     const eligibility = evaluateCourseEligibility(curriculum, profile, selectedCodes, availableCodes);
     const canAdd = eligibility.eligible &&
+      !selectedCodes.has(codeKey(curriculum.courseCode)) &&
       !hasAcademicConflict(curriculum, selectedCurriculum, profile) &&
       !hasScheduleConflict(candidate, selectedCourses);
 
@@ -102,10 +110,10 @@ export function generateValidScenarios(
   const warnings: string[] = [];
   if (!finalScenarios.length) warnings.push('با اطلاعات فعلی، سناریوی معتبری در بازه واحد انتخاب‌شده پیدا نشد.');
   if (exploredNodes >= maxSearchNodes) warnings.push('برای جلوگیری از طولانی‌شدن پردازش، جست‌وجو در سقف تعیین‌شده متوقف شد.');
-  if (candidates.length < profile.curriculum.length) warnings.push('برخی دروس چارت در گزارش ارائه دروس پیدا نشدند و قابل انتخاب نبودند.');
+  if (matchedCurriculumCodes.size < eligibleCurriculumCount) warnings.push('برخی دروس چارت در گزارش ارائه دروس پیدا نشدند و قابل انتخاب نبودند.');
   return {
     scenarios: finalScenarios,
-    rejectedCourseCount: profile.curriculum.length - candidates.length,
+    rejectedCourseCount: eligibleCurriculumCount - matchedCurriculumCodes.size,
     exploredNodes: Math.min(exploredNodes, maxSearchNodes),
     warnings
   };
