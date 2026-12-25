@@ -332,7 +332,8 @@ export default function App() {
           id: `sess_${now}_${i}_${si}`
         }))
       })),
-      createdAt: now
+      createdAt: now,
+      source: planToImport.source || 'manual'
     };
 
     const hasFriday = (planToImport.courses || []).some(c => (c.sessions || []).some(s => s.day === 'friday'));
@@ -559,6 +560,7 @@ export default function App() {
         name,
         courses: [],
         createdAt: Date.now(),
+        source: 'manual'
       };
       setPlans([...plans, newPlan]);
       setActivePlanId(newPlanId);
