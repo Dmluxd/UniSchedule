@@ -1,5 +1,3 @@
-import type { HTMLTableElement, HTMLTableRowElement, HTMLTableCellElement } from 'typescript';
-
 export function normalizeNitText(value: string): string {
   return value
     .replace(/[ي]/g, 'ی')
