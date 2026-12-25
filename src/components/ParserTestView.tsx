@@ -21,10 +21,10 @@ const PRIVATE_METADATA_LABELS = new Set([
 function redactResult(reportCode: ReportCode, value: ParsedCatalog | ParsedCurriculumReport | ParsedStudentAcademicReport): SafeResult {
   if (reportCode === '272') {
     const parsed = value as ParsedStudentAcademicReport;
+    const { studentName, studentId, metadata, ...rest } = parsed;
     const safeMetadata = Object.fromEntries(
-      Object.entries(parsed.metadata || {}).filter(([key]) => !PRIVATE_METADATA_LABELS.has(key))
+      Object.entries(metadata || {}).filter(([key]) => !PRIVATE_METADATA_LABELS.has(key))
     );
-    const { studentName, studentId, metadata: _metadata, ...rest } = parsed;
     return {
       ...rest,
       metadata: safeMetadata,
