@@ -42,7 +42,6 @@ export function parseNitReport271(html: string): { courses: CurriculumCourse[]; 
     if (relationCell) {
       for (const relationRow of Array.from(relationCell.querySelectorAll('tr'))) {
         const relationCells = directCells(relationRow);
-        if (relationCells.length < 2) continue;
         const rawKind = cellText(relationCells[0]);
         const rawValue = cellText(relationCells[1]);
         const relationKind = rawKind.replace(/[\s‌]/g, '');
@@ -58,6 +57,10 @@ export function parseNitReport271(html: string): { courses: CurriculumCourse[]; 
           rawValue,
           courseCode: match?.[1]
         });
+      }
+      if (!relations.length) {
+        const rawValue = cellText(relationCell);
+        if (rawValue) relations.push({ kind: 'unknown', rawKind: 'نامشخص', rawValue });
       }
     }
 
