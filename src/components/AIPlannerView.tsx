@@ -1,0 +1,295 @@
+import React, { useMemo, useState } from 'react';
+import { AlertCircle, CheckCircle2, FileUp, KeyRound, Loader2, LockKeyhole, Sparkles, Trash2 } from 'lucide-react';
+import type { Course, SchedulePlan } from '../types/schedule';
+import { generateValidScenarios, parseNitAcademicReports, validateAiRanking, type AcademicProfile, type GeneratedScenario } from '../utils/academic';
+import { toPersianDigits } from '../utils/timeUtils';
+
+interface AIPlannerViewProps {
+  catalogCourses: Course[];
+  universityId?: string;
+  onAppendPlans: (plans: SchedulePlan[]) => void;
+}
+
+type Notice = { type: 'success' | 'error' | 'info'; message: string };
+
+export const AIPlannerView: React.FC<AIPlannerViewProps> = ({ catalogCourses, universityId, onAppendPlans }) => {
+  const [minCredits, setMinCredits] = useState(12);
+  const [maxCredits, setMaxCredits] = useState(24);
+  const [report271, setReport271] = useState('');
+  const [report272, setReport272] = useState('');
+  const [report271Name, setReport271Name] = useState('');
+  const [report272Name, setReport272Name] = useState('');
+  const [profile, setProfile] = useState<AcademicProfile | null>(null);
+  const [parseWarnings, setParseWarnings] = useState<string[]>([]);
+  const [scenarios, setScenarios] = useState<GeneratedScenario[]>([]);
+  const [notice, setNotice] = useState<Notice | null>(null);
+  const [apiKey, setApiKey] = useState('');
+  const [keyConfigured, setKeyConfigured] = useState(false);
+  const [secureStorageAvailable, setSecureStorageAvailable] = useState(false);
+  const [modelName, setModelName] = useState('glm-5.3-flash-free');
+  const [busy, setBusy] = useState(false);
+
+  const isElectron = typeof window !== 'undefined' && Boolean(window.electronAPI?.isElectron);
+  const canGenerate = Boolean(profile && catalogCourses.length && minCredits >= 12 && maxCredits <= 24 && minCredits <= maxCredits);
+  const totalCurriculumCredits = useMemo(() => profile?.curriculum.reduce((sum, item) => sum + item.credits, 0) || 0, [profile]);
+
+  React.useEffect(() => {
+    if (!window.electronAPI?.isElectron) return;
+    window.electronAPI.getAiKeyStatus().then(status => {
+      setKeyConfigured(status.configured);
+      setSecureStorageAvailable(status.secureStorageAvailable);
+      setModelName(status.model);
+    }).catch(() => setNotice({ type: 'error', message: 'وضعیت تنظیمات اتصال هوش مصنوعی دریافت نشد.' }));
+  }, []);
+
+  const readFile = async (file: File | undefined, report: '271' | '272') => {
+    if (!file) return;
+    const value = await file.text();
+    if (report === '271') { setReport271(value); setReport271Name(file.name); }
+    else { setReport272(value); setReport272Name(file.name); }
+    setProfile(null);
+    setScenarios([]);
+    setNotice({ type: 'info', message: 'گزارش بارگذاری شد؛ برای تحلیل، هر دو گزارش را پردازش کن.' });
+  };
+
+  const parseReports = () => {
+    setNotice(null);
+    setScenarios([]);
+    if (!report271.trim() || !report272.trim()) {
+      setNotice({ type: 'error', message: 'برای رعایت پیش‌نیازها و وضعیت قبولی/مردودی، هر دو گزارش ۲۷۱ و ۲۷۲ لازم هستند.' });
+      return;
+    }
+    try {
+      const parsed = parseNitAcademicReports(report271, report272);
+      if (!parsed.curriculum.length || !parsed.history.length) {
+        setProfile(null);
+        setNotice({ type: 'error', message: 'استخراج کامل انجام نشد. نسخه HTML هر دو گزارش و ساختار آن‌ها را بررسی کن.' });
+        setParseWarnings(parsed.warnings);
+        return;
+      }
+      setProfile({ universityId: 'nit', curriculum: parsed.curriculum, history: parsed.history });
+      setParseWarnings(parsed.warnings);
+      setNotice({
+        type: 'success',
+        message: `پردازش شد: ${toPersianDigits(parsed.report271Count)} درس در چارت و ${toPersianDigits(parsed.report272Count)} ردیف سابقه تحصیلی.`
+      });
+    } catch {
+      setProfile(null);
+      setNotice({ type: 'error', message: 'پردازش گزارش‌ها با خطا مواجه شد. فایل‌ها را دوباره از سامانه بهستان دریافت کن.' });
+    }
+  };
+
+  const saveApiKey = async () => {
+    if (!window.electronAPI?.isElectron) return;
+    if (!apiKey.trim()) {
+      setNotice({ type: 'error', message: 'کلید API را وارد کن.' });
+      return;
+    }
+    setBusy(true);
+    try {
+      const result = await window.electronAPI.saveAiKey(apiKey.trim());
+      if (!result.success) throw new Error(result.error || 'ذخیره کلید انجام نشد.');
+      setApiKey('');
+      setKeyConfigured(true);
+      setNotice({ type: 'success', message: 'کلید در فضای امن سیستم‌عامل ذخیره شد؛ مقدار آن در برنامه یا مخزن نگهداری نمی‌شود.' });
+    } catch (error) {
+      setNotice({ type: 'error', message: error instanceof Error ? error.message : 'ذخیره کلید ناموفق بود.' });
+    } finally { setBusy(false); }
+  };
+
+  const testApi = async () => {
+    if (!window.electronAPI?.isElectron) return;
+    setBusy(true);
+    try {
+      const result = await window.electronAPI.testAiConnection();
+      setNotice(result.success
+        ? { type: 'success', message: `اتصال به NaraRouter و مدل ${result.model} موفق بود.` }
+        : { type: 'error', message: result.error || 'اتصال ناموفق بود.' });
+    } catch { setNotice({ type: 'error', message: 'آزمون اتصال ناموفق بود.' }); }
+    finally { setBusy(false); }
+  };
+
+  const removeApiKey = async () => {
+    if (!window.electronAPI?.isElectron) return;
+    const result = await window.electronAPI.removeAiKey();
+    if (result.success) {
+      setKeyConfigured(false);
+      setNotice({ type: 'success', message: 'کلید ذخیره‌شده از دستگاه حذف شد.' });
+    } else setNotice({ type: 'error', message: result.error || 'حذف کلید ناموفق بود.' });
+  };
+
+  const generate = async () => {
+    if (!profile) {
+      setNotice({ type: 'error', message: 'ابتدا گزارش‌های ۲۷۱ و ۲۷۲ را پردازش کن.' });
+      return;
+    }
+    if (!catalogCourses.length) {
+      setNotice({ type: 'error', message: 'ابتدا گزارش ۱۱۰ را از بخش بانک دروس وارد کن.' });
+      return;
+    }
+    if (minCredits < 12 || maxCredits > 24 || minCredits > maxCredits) {
+      setNotice({ type: 'error', message: 'بازه واحد باید بین ۱۲ تا ۲۴ باشد و حداقل از حداکثر بیشتر نباشد.' });
+      return;
+    }
+    setBusy(true);
+    setNotice({ type: 'info', message: 'در حال ساخت سناریوهای معتبر با بررسی قوانین آموزشی و تداخل‌ها…' });
+    try {
+      const result = generateValidScenarios(catalogCourses, profile, {
+        minCredits, maxCredits, maxScenarios: 8, maxSearchNodes: 16000
+      });
+      if (!result.scenarios.length) {
+        setScenarios([]);
+        setNotice({ type: 'error', message: result.warnings.join(' ') || 'سناریوی معتبری پیدا نشد.' });
+        return;
+      }
+      let ranked = result.scenarios;
+      if (isElectron && keyConfigured && window.electronAPI) {
+        const payload = {
+          scenarios: result.scenarios.map((scenario, index) => ({
+            id: String(index),
+            credits: scenario.totalCredits,
+            courses: scenario.courses.map(course => ({
+              code: course.code || '',
+              name: course.name,
+              credits: course.credits,
+              preferred: Boolean(course.isStarred)
+            }))
+          }))
+        };
+        const aiResult = await window.electronAPI.rankAiScenarios(payload);
+        if (aiResult.success && aiResult.rankedScenarioIds?.length) {
+          ranked = validateAiRanking(result.scenarios, [aiResult.rankedScenarioIds.map(id => id)]);
+          // Apply the model's ordering without accepting any course changes.
+          const order = new Map(aiResult.rankedScenarioIds.map((id, index) => [Number(id), index]));
+          ranked = [...ranked].sort((a, b) => {
+            const ai = result.scenarios.indexOf(a);
+            const bi = result.scenarios.indexOf(b);
+            return (order.get(ai) ?? 999) - (order.get(bi) ?? 999);
+          }).map(item => ({ ...item, source: 'ai-ranked' as const }));
+        } else {
+          setNotice({ type: 'info', message: 'سناریوها با موتور قوانین تولید شدند؛ رتبه‌بندی AI در دسترس نبود و از ترتیب قطعی استفاده شد.' });
+        }
+      } else if (!isElectron) {
+        setNotice({ type: 'info', message: 'موتور قوانین محلی فعال است. اتصال AI فقط در نسخه دسکتاپ و با ذخیره امن کلید در دسترس است.' });
+      } else {
+        setNotice({ type: 'info', message: 'سناریوها با موتور قوانین محلی تولید شدند. برای رتبه‌بندی AI، کلید API را تنظیم کن.' });
+      }
+      setScenarios(ranked);
+      if (result.warnings.length) setParseWarnings(previous => [...previous, ...result.warnings]);
+    } catch {
+      setNotice({ type: 'error', message: 'تولید سناریو با خطای غیرمنتظره مواجه شد.' });
+    } finally { setBusy(false); }
+  };
+
+  const appendScenarios = () => {
+    if (!scenarios.length) return;
+    const now = Date.now();
+    const newPlans: SchedulePlan[] = scenarios.map((scenario, index) => ({
+      id: `ai-plan-${now}-${index}`,
+      name: `سناریوی هوشمند ${toPersianDigits(index + 1)}`,
+      courses: scenario.courses.map((course, courseIndex) => ({
+        ...course,
+        id: `ai-course-${now}-${index}-${courseIndex}`,
+        sessions: (course.sessions || []).map((session, sessionIndex) => ({
+          ...session, id: `ai-session-${now}-${index}-${courseIndex}-${sessionIndex}`
+        })),
+        createdAt: now
+      })),
+      createdAt: now,
+      source: 'ai'
+    }));
+    onAppendPlans(newPlans);
+    setNotice({ type: 'success', message: `${toPersianDigits(newPlans.length)} سناریوی جدید به فهرست سناریوها اضافه شد؛ سناریوهای قبلی حفظ شدند.` });
+  };
+
+  return (
+    <section className="max-w-6xl mx-auto space-y-5" dir="rtl">
+      <div className="rounded-3xl border border-indigo-200 dark:border-[#2a2b30] bg-white dark:bg-[#18191d] p-5 sm:p-7 shadow-sm space-y-5">
+        <div className="flex items-start gap-3">
+          <div className="w-12 h-12 rounded-2xl bg-indigo-50 dark:bg-emerald-950/30 text-indigo-600 dark:text-emerald-400 flex items-center justify-center shrink-0"><Sparkles className="w-6 h-6" /></div>
+          <div>
+            <h1 className="text-lg font-black text-slate-900 dark:text-slate-100">تولید هوشمند سناریوهای انتخاب واحد</h1>
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-6">گزارش‌ها را وارد کن، بازه واحد را تعیین کن و سناریوهای قابل اخذ را بساز. دانشجو با مدل گفتگو نمی‌کند؛ مدل فقط سناریوهای از قبل اعتبارسنجی‌شده را رتبه‌بندی می‌کند.</p>
+          </div>
+        </div>
+
+        <div className="grid md:grid-cols-2 gap-3">
+          <label className="rounded-2xl border border-slate-200 dark:border-[#303137] p-4 space-y-2">
+            <span className="block text-sm font-bold text-slate-800 dark:text-slate-100">گزارش ۲۷۱ — چارت و روابط دروس</span>
+            <span className="block text-[11px] text-slate-500">پیش‌نیاز، هم‌نیاز، متضاد و معادل</span>
+            <input type="file" accept=".html,.htm,text/html" onChange={event => readFile(event.target.files?.[0], '271')} className="block w-full text-xs" />
+            {report271Name && <span className="text-[11px] text-emerald-600">{report271Name}</span>}
+          </label>
+          <label className="rounded-2xl border border-slate-200 dark:border-[#303137] p-4 space-y-2">
+            <span className="block text-sm font-bold text-slate-800 dark:text-slate-100">گزارش ۲۷۲ — سوابق تحصیلی</span>
+            <span className="block text-[11px] text-slate-500">وضعیت درس، ترم اخذ و نمره</span>
+            <input type="file" accept=".html,.htm,text/html" onChange={event => readFile(event.target.files?.[0], '272')} className="block w-full text-xs" />
+            {report272Name && <span className="text-[11px] text-emerald-600">{report272Name}</span>}
+          </label>
+        </div>
+
+        <div className="flex flex-col sm:flex-row gap-3">
+          <button type="button" onClick={parseReports} className="rounded-xl border border-indigo-200 dark:border-indigo-900 px-4 py-3 text-xs font-bold text-indigo-700 dark:text-indigo-300 hover:bg-indigo-50 dark:hover:bg-indigo-950/30">پردازش و اعتبارسنجی گزارش‌ها</button>
+          <div className="flex-1 flex items-center gap-2 text-[11px] text-slate-500">
+            {profile ? <><CheckCircle2 className="w-4 h-4 text-emerald-500" /> {toPersianDigits(profile.curriculum.length)} درس چارت، {toPersianDigits(profile.history.length)} سابقه؛ مجموع واحدهای چارت {toPersianDigits(totalCurriculumCredits)}</> : 'هنوز گزارش‌ها پردازش نشده‌اند.'}
+          </div>
+        </div>
+
+        {parseWarnings.length > 0 && <div className="rounded-xl bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-900/50 p-3 space-y-1 text-[11px] text-amber-800 dark:text-amber-200">{parseWarnings.map((warning, index) => <p key={index}>• {warning}</p>)}</div>}
+
+        <div className="rounded-2xl border border-slate-200 dark:border-[#303137] p-4 space-y-3">
+          <h2 className="text-sm font-extrabold text-slate-800 dark:text-slate-100">محدوده انتخاب واحد</h2>
+          <div className="grid grid-cols-2 gap-3">
+            <label className="space-y-1 text-xs text-slate-600 dark:text-slate-300">حداقل واحد
+              <input type="number" min={12} max={24} value={minCredits} onChange={event => setMinCredits(Number(event.target.value))} className="w-full rounded-xl border border-slate-200 dark:border-[#383a40] bg-slate-50 dark:bg-[#111214] p-3 text-sm font-bold" />
+            </label>
+            <label className="space-y-1 text-xs text-slate-600 dark:text-slate-300">حداکثر واحد
+              <input type="number" min={12} max={24} value={maxCredits} onChange={event => setMaxCredits(Number(event.target.value))} className="w-full rounded-xl border border-slate-200 dark:border-[#383a40] bg-slate-50 dark:bg-[#111214] p-3 text-sm font-bold" />
+            </label>
+          </div>
+          <p className="text-[11px] text-slate-500">اگر حداقل و حداکثر برابر باشند، فقط سناریوهایی با دقیقاً همان تعداد واحد ساخته می‌شوند.</p>
+        </div>
+
+        <div className="rounded-2xl border border-slate-200 dark:border-[#303137] p-4 space-y-3">
+          <div className="flex items-center gap-2"><LockKeyhole className="w-4 h-4 text-emerald-600" /><h2 className="text-sm font-extrabold text-slate-800 dark:text-slate-100">اتصال هوش مصنوعی NaraRouter</h2></div>
+          {!isElectron ? <p className="text-xs text-amber-700 dark:text-amber-300">برای جلوگیری از قرارگرفتن کلید در کد مرورگر، اتصال API در نسخه وب غیرفعال است؛ موتور قطعی قوانین همچنان قابل استفاده است. تنظیم امن کلید در نسخه دسکتاپ انجام می‌شود.</p> : <>
+            <p className="text-[11px] text-slate-500">مدل انتخاب‌شده: <strong dir="ltr">{modelName}</strong>. کلید در فضای امن سیستم‌عامل ذخیره می‌شود و به رابط React برگردانده نمی‌شود.</p>
+            {!secureStorageAvailable && <p className="text-xs text-rose-600">ذخیره‌سازی امن سیستم‌عامل در دسترس نیست؛ تا زمان فراهم‌شدن آن کلید ذخیره نخواهد شد.</p>}
+            <div className="flex flex-col sm:flex-row gap-2">
+              <input type="password" value={apiKey} onChange={event => setApiKey(event.target.value)} placeholder="کلید جدید NaraRouter" autoComplete="off" className="flex-1 rounded-xl border border-slate-200 dark:border-[#383a40] bg-slate-50 dark:bg-[#111214] px-3 py-2.5 text-xs" />
+              <button type="button" disabled={busy || !secureStorageAvailable} onClick={saveApiKey} className="rounded-xl bg-slate-800 dark:bg-slate-200 text-white dark:text-slate-900 px-4 py-2.5 text-xs font-bold disabled:opacity-50"><KeyRound className="w-3.5 h-3.5 inline ml-1" />ذخیره امن</button>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-[11px] text-slate-500">{keyConfigured ? 'کلید روی این دستگاه ذخیره شده است.' : 'کلیدی ذخیره نشده است.'}</span>
+              <button type="button" disabled={busy || !keyConfigured} onClick={testApi} className="text-xs font-bold text-indigo-600 dark:text-emerald-400 disabled:opacity-40">آزمون اتصال</button>
+              <button type="button" disabled={busy || !keyConfigured} onClick={removeApiKey} className="text-xs font-bold text-rose-600 disabled:opacity-40"><Trash2 className="w-3 h-3 inline ml-1" />حذف کلید</button>
+            </div>
+          </>}
+        </div>
+
+        {notice && <div className={`rounded-xl border p-3 flex items-start gap-2 text-xs leading-6 ${notice.type === 'error' ? 'border-rose-200 bg-rose-50 text-rose-700 dark:bg-rose-950/20 dark:text-rose-300' : notice.type === 'success' ? 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:bg-emerald-950/20 dark:text-emerald-300' : 'border-sky-200 bg-sky-50 text-sky-700 dark:bg-sky-950/20 dark:text-sky-300'}`}>
+          {notice.type === 'error' ? <AlertCircle className="w-4 h-4 mt-1 shrink-0" /> : <CheckCircle2 className="w-4 h-4 mt-1 shrink-0" />}{notice.message}
+        </div>}
+
+        <button type="button" disabled={busy || !canGenerate} onClick={generate} className="w-full rounded-xl bg-indigo-600 hover:bg-indigo-700 dark:bg-[#00B87C] dark:hover:bg-[#00d18d] disabled:opacity-40 text-white dark:text-black py-3.5 text-sm font-black transition-colors">
+          {busy ? <><Loader2 className="w-4 h-4 inline ml-2 animate-spin" />در حال پردازش…</> : <><Sparkles className="w-4 h-4 inline ml-2" />تولید سناریوهای هوشمند</>}
+        </button>
+        <p className="text-[11px] text-slate-500 leading-5">فایل‌های HTML فقط در حافظه همین صفحه پردازش می‌شوند. نام، شماره دانشجویی، تصویر و اطلاعات هویتی به مدل ارسال نمی‌شود. مدل فقط برای مرتب‌سازی سناریوهای معتبر استفاده می‌شود؛ قوانین آموزشی توسط کد برنامه اعمال می‌شوند.</p>
+      </div>
+
+      {scenarios.length > 0 && <div className="rounded-3xl border border-slate-200 dark:border-[#2a2b30] bg-white dark:bg-[#18191d] p-5 space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div><h2 className="text-base font-black text-slate-900 dark:text-slate-100">سناریوهای پیشنهادی ({toPersianDigits(scenarios.length)})</h2><p className="text-[11px] text-slate-500 mt-1">هر سناریو از نظر قوانین آموزشی و تداخل زمانی اعتبارسنجی شده است.</p></div>
+          <button type="button" onClick={appendScenarios} className="rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2.5 text-xs font-bold">افزودن همه به فهرست سناریوها</button>
+        </div>
+        <div className="grid md:grid-cols-2 gap-3">
+          {scenarios.map((scenario, index) => <article key={index} className="rounded-2xl border border-slate-200 dark:border-[#303137] p-4 space-y-3">
+            <div className="flex items-center justify-between"><strong className="text-sm">سناریوی {toPersianDigits(index + 1)}</strong><span className="text-xs font-bold text-emerald-700 dark:text-emerald-300">{toPersianDigits(scenario.totalCredits)} واحد</span></div>
+            <div className="space-y-1.5">{scenario.courses.map(course => <div key={course.id} className="flex items-center justify-between gap-2 text-xs"><span className="truncate">{course.name}</span><span className="text-slate-500 shrink-0">{toPersianDigits(course.credits)} واحد</span></div>)}</div>
+            <div className="text-[10px] text-slate-500">{scenario.source === 'ai-ranked' ? 'رتبه‌بندی‌شده با هوش مصنوعی' : 'تولیدشده با موتور قطعی قوانین'}</div>
+          </article>)}
+        </div>
+      </div>}
+    </section>
+  );
+};
