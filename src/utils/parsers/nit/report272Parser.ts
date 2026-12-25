@@ -13,7 +13,7 @@ function parseStudentMetadata(doc: Document): { studentName?: string; studentId?
   for (const table of Array.from(doc.querySelectorAll('table'))) {
     for (const row of directRows(table)) {
       const values = directCells(row).map(cellText);
-      if (!studentId && /^\\d{7,12}$/.test(values[0] || '') && values[1]) {
+      if (!studentId && /^\d{7,12}$/.test(values[0] || '') && values[1]) {
         studentId = values[0];
         studentName = values[1];
       }
@@ -31,9 +31,9 @@ function parseStudentMetadata(doc: Document): { studentName?: string; studentId?
 
 function parseSummary(doc: Document): StudentAcademicSummary | undefined {
   const text = normalizePersianText(doc.body?.textContent || '');
-  const completed = text.match(/واحد\\s*تطبیقی\\s*:\\s*([\\d.]+)/);
-  const unfinished = text.match(/واحد\\s*ناتمام\\s*:\\s*([\\d.]+)/);
-  const remaining = text.match(/واحد\\s*باقیمانده\\s*:\\s*([\\d.]+)/);
+  const completed = text.match(/واحد\s*تطبیقی\s*:\s*([\d.]+)/);
+  const unfinished = text.match(/واحد\s*ناتمام\s*:\s*([\d.]+)/);
+  const remaining = text.match(/واحد\s*باقیمانده\s*:\s*([\d.]+)/);
   if (!completed && !unfinished && !remaining) return undefined;
   return {
     completedCredits: numberValue(completed?.[1] || ''),
@@ -76,7 +76,7 @@ export function parseNoshirvaniStudentAcademicReport(html: string): ParsedStuden
       const code = cellText(cells[0]);
       const name = cellText(cells[1]);
       const credits = numberValue(cellText(cells[2]));
-      if (!/^\\d{5,10}$/.test(code) || !name || credits === undefined) continue;
+      if (!/^\d{5,10}$/.test(code) || !name || credits === undefined) continue;
 
       const nested = cells[4]?.querySelector('table');
       const nestedRow = nested ? directRows(nested)[0] : undefined;
@@ -88,7 +88,7 @@ export function parseNoshirvaniStudentAcademicReport(html: string): ParsedStuden
         courseName: name,
         credits,
         state,
-        equivalentCourseCode: /^\\d{5,10}$/.test(equivalentCells[0] || '') ? equivalentCells[0] : undefined,
+        equivalentCourseCode: /^\d{5,10}$/.test(equivalentCells[0] || '') ? equivalentCells[0] : undefined,
         equivalentCourseName: equivalentCells[1] || undefined,
         equivalentCredits: numberValue(equivalentCells[2] || ''),
         semester: equivalentCells[3] || undefined,
