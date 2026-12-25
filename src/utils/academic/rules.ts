@@ -10,8 +10,9 @@ const failedStatuses = new Set(['مردود', 'رد', 'ناموفق', 'failed'])
 const droppedStatuses = new Set(['حذف', 'حذف شده', 'حذف اضطراری', 'حذف آموزشی', 'dropped', 'withdrawn']);
 const inProgressStatuses = new Set(['در حال اخذ', 'درحال اخذ', 'اخذ شده', 'در حال گذراندن', 'in progress', 'enrolled']);
 
-export function normalizeAcademicStatus(raw?: string): AcademicStatus {
+export function normalizeAcademicStatus(raw?: string, overrides: Record<string, AcademicStatus> = {}): AcademicStatus {
   const value = (raw || '').trim().replace(/[ي]/g, 'ی').replace(/[ك]/g, 'ک').replace(/\s+/g, ' ');
+  if (overrides[value] || overrides[value.toLowerCase()]) return overrides[value] || overrides[value.toLowerCase()];
   if (passedStatuses.has(value.toLowerCase())) return 'passed';
   if (failedStatuses.has(value.toLowerCase())) return 'failed';
   if (droppedStatuses.has(value.toLowerCase())) return 'dropped';
