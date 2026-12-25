@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { AlertCircle, CheckCircle2, FileUp, KeyRound, Loader2, LockKeyhole, Sparkles, Trash2 } from 'lucide-react';
 import type { Course, SchedulePlan } from '../types/schedule';
-import { generateValidScenarios, parseNitAcademicReports, validateAiRanking, type AcademicProfile, type GeneratedScenario } from '../utils/academic';
+import { generateValidScenarios, parseNitAcademicReports, type AcademicProfile, type GeneratedScenario } from '../utils/academic';
 import { toPersianDigits } from '../utils/timeUtils';
 
 interface AIPlannerViewProps {
@@ -54,6 +54,10 @@ export const AIPlannerView: React.FC<AIPlannerViewProps> = ({ catalogCourses, un
 
   const parseReports = () => {
     setNotice(null);
+    if (universityId && universityId !== 'nit') {
+      setNotice({ type: 'error', message: 'قوانین و Parserهای فعلی این بخش مخصوص دانشگاه صنعتی نوشیروانی بابل هستند.' });
+      return;
+    }
     setScenarios([]);
     if (!report271.trim() || !report272.trim()) {
       setNotice({ type: 'error', message: 'برای رعایت پیش‌نیازها و وضعیت قبولی/مردودی، هر دو گزارش ۲۷۱ و ۲۷۲ لازم هستند.' });
@@ -127,7 +131,7 @@ export const AIPlannerView: React.FC<AIPlannerViewProps> = ({ catalogCourses, un
       setNotice({ type: 'error', message: 'ابتدا گزارش ۱۱۰ را از بخش بانک دروس وارد کن.' });
       return;
     }
-    if (minCredits < 12 || maxCredits > 24 || minCredits > maxCredits) {
+    if (!Number.isInteger(minCredits) || !Number.isInteger(maxCredits) || minCredits < 12 || maxCredits > 24 || minCredits > maxCredits) {
       setNotice({ type: 'error', message: 'بازه واحد باید بین ۱۲ تا ۲۴ باشد و حداقل از حداکثر بیشتر نباشد.' });
       return;
     }
@@ -158,10 +162,9 @@ export const AIPlannerView: React.FC<AIPlannerViewProps> = ({ catalogCourses, un
         };
         const aiResult = await window.electronAPI.rankAiScenarios(payload);
         if (aiResult.success && aiResult.rankedScenarioIds?.length) {
-          ranked = validateAiRanking(result.scenarios, [aiResult.rankedScenarioIds.map(id => id)]);
           // Apply the model's ordering without accepting any course changes.
           const order = new Map(aiResult.rankedScenarioIds.map((id, index) => [Number(id), index]));
-          ranked = [...ranked].sort((a, b) => {
+          ranked = [...result.scenarios].sort((a, b) => {
             const ai = result.scenarios.indexOf(a);
             const bi = result.scenarios.indexOf(b);
             return (order.get(ai) ?? 999) - (order.get(bi) ?? 999);
