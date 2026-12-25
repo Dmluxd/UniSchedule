@@ -236,24 +236,23 @@ export function parseNoshirvaniCurriculumReport(html: string): ParsedCurriculumR
 
 function parseStudentMetadata(doc: Document): { studentName?: string; studentId?: string; metadata: Record<string, string> } {
   const metadata: Record<string, string> = {};
-  const tables = Array.from(doc.querySelectorAll('table'));
+  const labels = new Set(['دانشکده', 'نام پدر', 'گروه آموزشی', 'شماره ملی', 'رشته', 'شناسنامه', 'مقطع', 'محل صدور', 'دوره', 'تاریخ تولد', 'معدل کل', 'ترم ورود', 'ترم اجرا']);
   let studentName: string | undefined;
   let studentId: string | undefined;
 
-  for (const table of tables) {
+  for (const table of Array.from(doc.querySelectorAll('table'))) {
     for (const row of directRows(table)) {
-      const cells = directCells(row);
-      const values = cells.map(cellText);
-      if (values[0]?.includes('شماره دانشجو') && values[1]?.includes('نام و نام')) continue;
-      if (!studentId && /^\d{7,12}$/.test(values[0] || '') && values[1]) {
+      const values = directCells(row).map(cellText);
+      if (!studentId && /^\\d{7,12}$/.test(values[0] || '') && values[1]) {
         studentId = values[0];
         studentName = values[1];
       }
-      for (let i = 0; i < values.length - 1; i++) {
+      for (let i = 0; i < values.length; i++) {
         const label = values[i].replace(/[:：]/g, '').trim();
-        if (['دانشکده', 'نام پدر', 'گروه آموزشی', 'شماره ملی', 'رشته', 'شناسنامه', 'مقطع', 'محل صدور', 'دوره', 'تاریخ تولد', 'معدل کل', 'ترم ورود', 'ترم اجرا'].includes(label)) {
-          metadata[label] = values[i + 1];
-        }
+        if (!labels.has(label)) continue;
+        let valueIndex = i + 1;
+        while (valueIndex < values.length && (!values[valueIndex] || /^[:：]$/.test(values[valueIndex]))) valueIndex++;
+        if (valueIndex < values.length) metadata[label] = values[valueIndex];
       }
     }
   }
@@ -262,9 +261,9 @@ function parseStudentMetadata(doc: Document): { studentName?: string; studentId?
 
 function parseSummary(doc: Document): StudentAcademicSummary | undefined {
   const text = normalizePersianText(doc.body?.textContent || '');
-  const completed = text.match(/واحد\s*تطبیقی\s*:\s*([\d.]+)/);
-  const unfinished = text.match(/واحد\s*ناتمام\s*:\s*([\d.]+)/);
-  const remaining = text.match(/واحد\s*باقیمانده\s*:\s*([\d.]+)/);
+  const completed = text.match(/واحد\\s*تطبیقی\\s*:\\s*([\\d.]+)/);
+  const unfinished = text.match(/واحد\\s*ناتمام\\s*:\\s*([\\d.]+)/);
+  const remaining = text.match(/واحد\\s*باقیمانده\\s*:\\s*([\\d.]+)/);
   if (!completed && !unfinished && !remaining) return undefined;
   return {
     completedCredits: numberValue(completed?.[1] || ''),
@@ -276,8 +275,9 @@ function parseSummary(doc: Document): StudentAcademicSummary | undefined {
 
 /**
  * Parses Behestan report 272 (student academic record).
- * The source is intentionally never embedded in tests or repository fixtures:
- * real exports contain direct identifiers and sometimes embedded student photos.
+ * Each course row contains a nested equivalency table in its final cell.
+ * Values from that nested table are mapped separately instead of flattening
+ * all descendant cells (which shifts semester, grade and course-type columns).
  */
 export function parseNoshirvaniStudentAcademicReport(html: string): ParsedStudentAcademicReport {
   if (typeof DOMParser === 'undefined') {
@@ -289,40 +289,43 @@ export function parseNoshirvaniStudentAcademicReport(html: string): ParsedStuden
   const warnings: string[] = [];
   const courses: StudentAcademicCourse[] = [];
   const tables = Array.from(doc.querySelectorAll('table'));
-  const headerPattern = ['شماره', 'نام درس', 'واحد', 'حالت', 'ترم', 'نمره'];
-
   let currentCategory: string | undefined;
+
   for (const table of tables) {
     const rows = directRows(table);
     if (!rows.length) continue;
-    const firstCells = directCells(rows[0]).map(cellText);
-    const rowText = firstCells.join(' ');
-    if (firstCells.length && firstCells[0].startsWith('دروس ')) {
-      currentCategory = firstCells[0];
+    const firstRowCells = directCells(rows[0]);
+    const firstValues = firstRowCells.map(cellText);
+    if (firstValues[0]?.startsWith('دروس ')) {
+      currentCategory = firstValues[0];
       continue;
     }
 
-    const isHeader = headerPattern.every(label => firstCells.some(value => value.includes(label)));
-    if (isHeader) continue;
-
     for (const row of rows) {
-      const values = directCells(row).map(cellText);
-      const code = values[0] || '';
-      const name = values[1] || '';
-      if (!/^\d{5,10}$/.test(code) || !name || !values[2]) continue;
+      const cells = directCells(row);
+      const code = cellText(cells[0]);
+      const name = cellText(cells[1]);
+      const credits = numberValue(cellText(cells[2]));
+      if (!/^\\d{5,10}$/.test(code) || !name || credits === undefined) continue;
+
+      const nested = cells[4]?.querySelector('table');
+      const nestedRow = nested ? directRows(nested)[0] : undefined;
+      const equivalentCells = nestedRow ? directCells(nestedRow).map(cellText) : [];
+      const state = cellText(cells[3]) || undefined;
+
       courses.push({
         courseCode: code,
         courseName: name,
-        credits: numberValue(values[2]),
-        state: values[3] || undefined,
-        equivalentCredits: numberValue(values[4] || ''),
-        equivalentCourseCode: /^\d{5,10}$/.test(values[5] || '') ? values[5] : undefined,
-        equivalentCourseName: values[5] && !/^\d{5,10}$/.test(values[5]) ? values[5] : undefined,
-        semester: values[6] || undefined,
-        grade: numberValue(values[7] || ''),
-        courseType: values[8] || undefined,
+        credits,
+        state,
+        equivalentCourseCode: /^\\d{5,10}$/.test(equivalentCells[0] || '') ? equivalentCells[0] : undefined,
+        equivalentCourseName: equivalentCells[1] || undefined,
+        equivalentCredits: numberValue(equivalentCells[2] || ''),
+        semester: equivalentCells[3] || undefined,
+        grade: numberValue(equivalentCells[4] || ''),
+        courseType: equivalentCells[5] || undefined,
         category: currentCategory,
-        rawCells: values
+        rawCells: [code, name, String(credits), state || '', ...equivalentCells]
       });
     }
   }
