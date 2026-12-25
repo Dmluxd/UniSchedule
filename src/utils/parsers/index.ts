@@ -4,6 +4,7 @@ import { parseKntuBehestan } from './kntuParser';
 import { parseIutBehestan } from './iutParser';
 import { parseNitBehestan } from './nitParser';
 import { parseSbuBehestan } from './sbuParser';
+import { parseNoshirvaniCurriculumReport, parseNoshirvaniStudentAcademicReport } from './noshirvaniAcademicParsers';
 
 export * from './types';
 export * from './helpers';
@@ -12,6 +13,8 @@ export { parseKntuBehestan } from './kntuParser';
 export { parseIutBehestan } from './iutParser';
 export { parseNitBehestan } from './nitParser';
 export { parseSbuBehestan } from './sbuParser';
+export { parseNoshirvaniCurriculumReport, parseNoshirvaniStudentAcademicReport } from './noshirvaniAcademicParsers';
+export type { CurriculumRelation, CurriculumRelationKind, CurriculumCourse, ParsedCurriculumReport, StudentAcademicCourse, StudentAcademicSummary, ParsedStudentAcademicReport } from './noshirvaniAcademicParsers';
 
 export const SUPPORTED_UNIVERSITIES: UniversityInfo[] = [
   {
