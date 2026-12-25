@@ -4,7 +4,8 @@ import { evaluateCourseEligibility, findCourseRelations, isRequirementPassed, va
 import type { AcademicProfile, CurriculumCourse, PlanningOptions, PlanningResult, GeneratedScenario } from './types';
 
 const codeKey = (value?: string) => {
-  const normalized = (value || '').replace(/[۰-۹]/g, digit => String(digit.charCodeAt(0) - 1776)).trim();
+  const normalized = (value || '').replace(/[۰-۹]/g, digit => String(digit.charCodeAt(0) - 1776))
+    .replace(/[٠-٩]/g, digit => String(digit.charCodeAt(0) - 1632)).trim();
   const base = normalized.match(/^(\d{5,10})(?:[_\-/\s]|$)/)?.[1];
   return base || normalized.replace(/[^0-9a-z]/gi, '');
 };
