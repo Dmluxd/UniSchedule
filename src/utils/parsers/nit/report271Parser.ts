@@ -74,7 +74,7 @@ export function parseNoshirvaniCurriculumReport(html: string): ParsedCurriculumR
     if (!header) continue;
     const labels = directCells(header).map(cellText);
     const joined = labels.join(' ');
-    if (joined.includes('شماره درس') && joined.includes('نام درس') && joined.some(label => label.includes('پیش نیاز'))) {
+    if (joined.includes('شماره درس') && joined.includes('نام درس') && labels.some(label => label.includes('پیش نیاز'))) {
       headerTable = table;
       break;
     }
