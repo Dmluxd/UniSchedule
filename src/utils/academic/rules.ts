@@ -88,7 +88,7 @@ export function evaluateCourseEligibility(
   const mandatoryConcurrentCodes: string[] = [];
   const courseCode = cleanCode(course.courseCode);
 
-  if (hasPassed(profile, course.courseCode)) {
+  if (isRequirementPassed(profile, course.courseCode)) {
     reasons.push('این درس در سوابق تحصیلی با وضعیت قبولی ثبت شده و نباید دوباره اخذ شود.');
   }
 
