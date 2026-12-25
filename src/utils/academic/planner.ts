@@ -5,7 +5,7 @@ import type { AcademicProfile, CurriculumCourse, PlanningOptions, PlanningResult
 
 const codeKey = (value?: string) => {
   const normalized = (value || '').replace(/[۰-۹]/g, digit => String(digit.charCodeAt(0) - 1776)).trim();
-  const base = normalized.match(/^(\\d{5,10})(?:[_\\-/\\s]|$)/)?.[1];
+  const base = normalized.match(/^(\d{5,10})(?:[_\-/\s]|$)/)?.[1];
   return base || normalized.replace(/[^0-9a-z]/gi, '');
 };
 
