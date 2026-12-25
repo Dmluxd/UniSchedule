@@ -1,6 +1,6 @@
-import { Course, ClassSession, ExamInfo } from '../../types/schedule';
-import { ParsedCatalog } from './types';
-import { normalizePersianText, mapPersianDayToDayOfWeek, ColorPrefixAssigner } from './helpers';
+import { Course, ClassSession, ExamInfo } from '../../../types/schedule';
+import { ParsedCatalog } from '../types';
+import { normalizePersianText, mapPersianDayToDayOfWeek, ColorPrefixAssigner } from '../helpers';
 
 /**
  * Parses Babol Noshirvani University of Technology (NIT) Behestan Report 110 HTML.
