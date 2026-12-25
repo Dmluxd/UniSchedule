@@ -40,7 +40,6 @@ export interface Course {
   isHidden?: boolean;
   isStarred?: boolean;
   createdAt: number;
-  source?: 'manual' | 'ai';
 }
 
 export interface ScheduleConflict {
@@ -56,5 +55,6 @@ export interface SchedulePlan {
   name: string;
   courses: Course[];
   createdAt: number;
+  source?: 'manual' | 'ai';
 }
 
