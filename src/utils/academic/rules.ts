@@ -12,7 +12,8 @@ const inProgressStatuses = new Set(['در حال اخذ', 'درحال اخذ', '
 
 export function normalizeAcademicStatus(raw?: string, overrides: Record<string, AcademicStatus> = {}): AcademicStatus {
   const value = (raw || '').trim().replace(/[ي]/g, 'ی').replace(/[ك]/g, 'ک').replace(/\s+/g, ' ');
-  if (overrides[value] || overrides[value.toLowerCase()]) return overrides[value] || overrides[value.toLowerCase()];
+  const override = overrides[value] ?? overrides[value.toLowerCase()];
+  if (override) return override;
   if (passedStatuses.has(value.toLowerCase())) return 'passed';
   if (failedStatuses.has(value.toLowerCase())) return 'failed';
   if (droppedStatuses.has(value.toLowerCase())) return 'dropped';
