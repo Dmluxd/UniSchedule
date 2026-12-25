@@ -1,0 +1,136 @@
+import type { Course } from '../../types/schedule';
+import { validateCourse } from '../timeUtils';
+import { evaluateCourseEligibility, findCourseRelations, matchCatalogCourse, validateSelectedCurriculum } from './rules';
+import type { AcademicProfile, CurriculumCourse, PlanningOptions, PlanningResult, GeneratedScenario } from './types';
+
+const codeKey = (value?: string) => (value || '').replace(/[^0-9a-z]/gi, '');
+
+function hasAcademicConflict(candidate: CurriculumCourse, selected: CurriculumCourse[], profile: AcademicProfile): boolean {
+  const candidateRelations = findCourseRelations(profile, candidate);
+  const selectedCodes = new Set(selected.map(item => codeKey(item.courseCode)));
+  if (candidateRelations.conflicts.some(code => selectedCodes.has(code))) return true;
+  return selected.some(item => findCourseRelations(profile, item).conflicts.includes(codeKey(candidate.courseCode)));
+}
+
+function hasScheduleConflict(candidate: Course, selected: Course[]): boolean {
+  return validateCourse({ sessions: candidate.sessions || [], exam: candidate.exam }, selected).hasConflict;
+}
+
+function scoreScenario(courses: Course[], preferred: Set<string>): number {
+  const credits = courses.reduce((sum, course) => sum + (Number(course.credits) || 0), 0);
+  const preferredCount = courses.filter(course => preferred.has(codeKey(course.code))).length;
+  const starredCount = courses.filter(course => course.isStarred).length;
+  return preferredCount * 100 + starredCount * 20 + courses.length + credits / 100;
+}
+
+/**
+ * Generates only rule-valid combinations. AI is never trusted to waive a prerequisite,
+ * corequisite, equivalency, conflict, credit-limit, or timetable rule.
+ */
+export function generateValidScenarios(
+  catalog: Course[],
+  profile: AcademicProfile,
+  options: PlanningOptions
+): PlanningResult {
+  const minCredits = Math.max(0, options.minCredits);
+  const maxCredits = Math.min(24, Math.max(minCredits, options.maxCredits));
+  const maxScenarios = Math.max(1, Math.min(20, options.maxScenarios ?? 5));
+  const maxSearchNodes = Math.max(100, options.maxSearchNodes ?? 12000);
+  const preferred = new Set((options.preferredCourseCodes || []).map(codeKey));
+  const catalogByCode = new Map(catalog.map(course => [codeKey(course.code), course]));
+  const candidates = profile.curriculum
+    .filter(item => catalogByCode.has(codeKey(item.courseCode)))
+    .map(item => ({ curriculum: item, catalog: catalogByCode.get(codeKey(item.courseCode))! }))
+    .filter(item => !profile.history.some(history => codeKey(history.courseCode) === codeKey(item.curriculum.courseCode) && history.status === 'passed'))
+    .sort((a, b) => {
+      const aPreferred = preferred.has(codeKey(a.curriculum.courseCode)) || Boolean(a.catalog.isStarred);
+      const bPreferred = preferred.has(codeKey(b.curriculum.courseCode)) || Boolean(b.catalog.isStarred);
+      return Number(bPreferred) - Number(aPreferred) || a.curriculum.courseName.localeCompare(b.curriculum.courseName, 'fa');
+    });
+
+  const scenarios: GeneratedScenario[] = [];
+  let exploredNodes = 0;
+  const selectedCurriculum: CurriculumCourse[] = [];
+  const selectedCourses: Course[] = [];
+
+  const saveScenario = () => {
+    if (scenarios.length >= maxScenarios) return;
+    const errors = validateSelectedCurriculum(selectedCurriculum, profile);
+    if (errors.length) return;
+    const credits = selectedCourses.reduce((sum, item) => sum + (Number(item.credits) || 0), 0);
+    if (credits < minCredits || credits > maxCredits) return;
+    const key = selectedCourses.map(item => codeKey(item.code)).sort().join('|');
+    if (scenarios.some(item => item.courses.map(course => codeKey(course.code)).sort().join('|') === key)) return;
+    scenarios.push({
+      courses: [...selectedCourses],
+      totalCredits: credits,
+      score: scoreScenario(selectedCourses, preferred),
+      warnings: [],
+      source: 'deterministic'
+    });
+  };
+
+  const visit = (index: number, currentCredits: number) => {
+    if (exploredNodes++ >= maxSearchNodes || scenarios.length >= maxScenarios * 4) return;
+    if (currentCredits > maxCredits) return;
+    if (index >= candidates.length) {
+      saveScenario();
+      return;
+    }
+
+    const { curriculum, catalog: candidate } = candidates[index];
+    const selectedCodes = new Set(selectedCurriculum.map(item => codeKey(item.courseCode)));
+    const eligibility = evaluateCourseEligibility(curriculum, profile, selectedCodes);
+    const requiredRetakesPresent = eligibility.mandatoryConcurrentCodes.every(code => selectedCodes.has(code));
+    const canAdd = eligibility.eligible && requiredRetakesPresent &&
+      !hasAcademicConflict(curriculum, selectedCurriculum, profile) &&
+      !hasScheduleConflict(candidate, selectedCourses);
+
+    if (canAdd && currentCredits + (Number(candidate.credits) || 0) <= maxCredits) {
+      selectedCurriculum.push(curriculum);
+      selectedCourses.push(candidate);
+      visit(index + 1, currentCredits + (Number(candidate.credits) || 0));
+      selectedCurriculum.pop();
+      selectedCourses.pop();
+    }
+    visit(index + 1, currentCredits);
+  };
+
+  visit(0, 0);
+  scenarios.sort((a, b) => b.score - a.score || b.totalCredits - a.totalCredits);
+  const finalScenarios = scenarios.slice(0, maxScenarios);
+  const warnings: string[] = [];
+  if (!finalScenarios.length) warnings.push('با اطلاعات فعلی، سناریوی معتبری در بازه واحد انتخاب‌شده پیدا نشد.');
+  if (exploredNodes >= maxSearchNodes) warnings.push('برای جلوگیری از طولانی‌شدن پردازش، جست‌وجو در سقف تعیین‌شده متوقف شد.');
+  if (candidates.length < profile.curriculum.length) warnings.push('برخی دروس چارت در گزارش ارائه دروس پیدا نشدند و قابل انتخاب نبودند.');
+  return {
+    scenarios: finalScenarios,
+    rejectedCourseCount: profile.curriculum.length - candidates.length,
+    exploredNodes: Math.min(exploredNodes, maxSearchNodes),
+    warnings
+  };
+}
+
+export function validateAiRanking(
+  scenarios: GeneratedScenario[],
+  requestedCodes: string[][]
+): GeneratedScenario[] {
+  const normalized = requestedCodes.map(list => new Set(list.map(codeKey)));
+  const ranked: GeneratedScenario[] = [];
+  for (const codes of normalized) {
+    const match = scenarios.find(scenario =>
+      scenario.courses.length === codes.size &&
+      scenario.courses.every(course => codes.has(codeKey(course.code)))
+    );
+    if (match && !ranked.some(item => item === match)) ranked.push({ ...match, source: 'ai-ranked' });
+  }
+  return [...ranked, ...scenarios.filter(item => !ranked.includes(item))];
+}
+
+export function buildProfile(
+  universityId: string,
+  curriculum: CurriculumCourse[],
+  history: AcademicProfile['history']
+): AcademicProfile {
+  return { universityId, curriculum, history };
+}
