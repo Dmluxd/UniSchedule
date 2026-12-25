@@ -107,7 +107,7 @@ export function parseNitReport271(html: string): { courses: CurriculumCourse[]; 
   return { courses, warnings };
 }
 
-export function parseNitReport272(html: string): { courses: AcademicHistoryCourse[]; warnings: string[] } {
+export function parseNitReport272(html: string, statusOverrides: Record<string, AcademicStatus> = {}): { courses: AcademicHistoryCourse[]; warnings: string[] } {
   if (typeof DOMParser === 'undefined') throw new Error('این گزارش باید در محیط مرورگر پردازش شود.');
   const doc = new DOMParser().parseFromString(html, 'text/html');
   const warnings: string[] = [];
@@ -133,7 +133,7 @@ export function parseNitReport272(html: string): { courses: AcademicHistoryCours
       const nestedRow = nested ? directRows(nested)[0] : undefined;
       const equivalency = nestedRow ? directCells(nestedRow).map(text) : [];
       const rawStatus = text(cells[3]) || undefined;
-      const status: AcademicStatus = normalizeAcademicStatus(rawStatus);
+      const status: AcademicStatus = normalizeAcademicStatus(rawStatus, statusOverrides);
       const semester = equivalency[3] || undefined;
       const grade = numberValue(equivalency[4] || '');
       const key = [code, semester || '', rawStatus || '', grade ?? ''].join('|');
@@ -150,9 +150,9 @@ export function parseNitReport272(html: string): { courses: AcademicHistoryCours
   return { courses, warnings };
 }
 
-export function parseNitAcademicReports(report271Html: string, report272Html: string): ParsedNitAcademicReports {
+export function parseNitAcademicReports(report271Html: string, report272Html: string, statusOverrides: Record<string, AcademicStatus> = {}): ParsedNitAcademicReports {
   const curriculum = parseNitReport271(report271Html);
-  const history = parseNitReport272(report272Html);
+  const history = parseNitReport272(report272Html, statusOverrides);
   return {
     curriculum: curriculum.courses,
     history: history.courses,
