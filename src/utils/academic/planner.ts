@@ -46,14 +46,14 @@ export function generateValidScenarios(
     .filter(item => !passedCodes.has(codeKey(item.courseCode)))
     .flatMap(item => catalog
       .filter(offering => codeKey(offering.code) === codeKey(item.courseCode))
-      .map(offering => ({ curriculum: item, catalog: offering })))
-  const matchedCurriculumCodes = new Set(candidates.map(item => codeKey(item.curriculum.courseCode)))
-  const eligibleCurriculumCount = profile.curriculum.filter(item => !passedCodes.has(codeKey(item.courseCode))).length
-    .sort((a, b) => {
-      const aPreferred = preferred.has(codeKey(a.curriculum.courseCode)) || Boolean(a.catalog.isStarred);
-      const bPreferred = preferred.has(codeKey(b.curriculum.courseCode)) || Boolean(b.catalog.isStarred);
-      return Number(bPreferred) - Number(aPreferred) || a.curriculum.courseName.localeCompare(b.curriculum.courseName, 'fa');
-    });
+      .map(offering => ({ curriculum: item, catalog: offering })));
+  const matchedCurriculumCodes = new Set(candidates.map(item => codeKey(item.curriculum.courseCode)));
+  const eligibleCurriculumCount = profile.curriculum.filter(item => !passedCodes.has(codeKey(item.courseCode))).length;
+  candidates.sort((a, b) => {
+    const aPreferred = preferred.has(codeKey(a.curriculum.courseCode)) || Boolean(a.catalog.isStarred);
+    const bPreferred = preferred.has(codeKey(b.curriculum.courseCode)) || Boolean(b.catalog.isStarred);
+    return Number(bPreferred) - Number(aPreferred) || a.curriculum.courseName.localeCompare(b.curriculum.courseName, 'fa');
+  });
 
   const scenarios: GeneratedScenario[] = [];
   let exploredNodes = 0;
