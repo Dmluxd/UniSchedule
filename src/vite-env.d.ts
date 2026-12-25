@@ -42,6 +42,11 @@ interface Window {
     pauseDownload?: () => Promise<{ success: boolean }>;
     cancelDownload?: () => Promise<{ success: boolean }>;
     quitAndInstall: () => Promise<void>;
+    getAiKeyStatus: () => Promise<{ configured: boolean; secureStorageAvailable: boolean; model: string }>;
+    saveAiKey: (key: string) => Promise<{ success: boolean; error?: string }>;
+    removeAiKey: () => Promise<{ success: boolean; error?: string }>;
+    testAiConnection: () => Promise<{ success: boolean; error?: string; model?: string }>;
+    rankAiScenarios: (payload: { scenarios: Array<{ id: string; credits: number; courses: Array<{ code: string; name: string; credits: number; preferred: boolean }> }> }) => Promise<{ success: boolean; rankedScenarioIds?: string[]; model?: string; error?: string }>;
     onDownloadProgress: (callback: (progress: DownloadProgress) => void) => () => void;
     onUpdateDownloaded: (callback: (info: { version?: string; releaseNotes?: string }) => void) => () => void;
     onUpdateCancelled?: (callback: () => void) => () => void;
