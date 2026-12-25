@@ -171,7 +171,10 @@ export const AIPlannerView: React.FC<AIPlannerViewProps> = ({ catalogCourses, un
             const ai = result.scenarios.indexOf(a);
             const bi = result.scenarios.indexOf(b);
             return (order.get(ai) ?? 999) - (order.get(bi) ?? 999);
-          }).map(item => ({ ...item, source: 'ai-ranked' as const }));
+          }).map(item => ({
+            ...item,
+            source: order.has(result.scenarios.indexOf(item)) ? 'ai-ranked' as const : 'deterministic' as const
+          }));
         } else {
           setNotice({ type: 'info', message: 'سناریوها با موتور قوانین تولید شدند؛ رتبه‌بندی AI در دسترس نبود و از ترتیب قطعی استفاده شد.' });
         }
