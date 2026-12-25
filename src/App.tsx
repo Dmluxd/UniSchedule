@@ -5,6 +5,7 @@ import { CourseListSidebar } from './components/CourseListSidebar';
 import { ExamTimelineView } from './components/ExamTimelineView';
 import { HelpAndRules } from './components/HelpAndRules';
 import { SoftwareUpdateView } from './components/SoftwareUpdateView';
+import { ParserTestView } from './components/ParserTestView';
 import { CourseFormModal } from './components/CourseFormModal';
 import { CourseCatalogModal } from './components/CourseCatalogModal';
 import { PlanModal } from './components/PlanModal';
@@ -32,7 +33,7 @@ const DISMISSED_DONATION_KEY = 'unischedule_dismissed_donation_announcement_v1';
 
 export default function App() {
   // Navigation
-  const [activeTab, setActiveTab] = useState<'grid' | 'help' | 'update'>('grid');
+  const [activeTab, setActiveTab] = useState<'grid' | 'help' | 'update' | 'parser-test'>('grid');
   const [showFriday, setShowFriday] = useState<boolean>(false);
 
   // Catalog State
@@ -843,6 +844,11 @@ export default function App() {
           <div className="w-full">
             <HelpAndRules />
           </div>
+        )}
+
+        {/* DEV TAB: PARSER TESTING - excluded from production builds */}
+        {import.meta.env.DEV && activeTab === 'parser-test' && (
+          <ParserTestView />
         )}
 
         {/* TAB 3: SOFTWARE UPDATE (Desktop Electron Only) */}
