@@ -1,19 +1,32 @@
 # UniSchedule — Cloudflare Worker
 
-This Worker serves the built React application and exposes the single fixed AI ranking endpoint at `POST /rank`.
+This Worker serves the built React application and exposes the fixed AI ranking endpoint at `POST /rank`.
 
 ## Architecture
 
 - The React app is built into the repository-root `dist/` directory.
-- This Worker serves those static assets and handles `/rank`.
-- All web and Electron builds use the same `VITE_AI_RANKING_ENDPOINT`.
-- The provider URL, API key, and model are configured only as Worker secrets. They are never sent to clients.
+- The Worker serves those static assets and handles `/rank`.
+- Web clients use the same-origin `/rank` route. Electron builds use `VITE_AI_RANKING_ENDPOINT`.
+- Provider URL, API key, and model are configured only as Worker secrets. They are never sent to clients.
 - The browser sends only IDs and course code/name/credits/preference flags for scenarios already validated locally. Raw HTML reports, student identifiers, grades, academic history, and student gender are not sent.
 - The endpoint is not a general chat proxy and does not accept a client-selected provider, model, or upstream URL.
 
-## 1. Configure the provider secrets
+## 1. First deployment
 
-From the repository root:
+You can deploy from the repository root:
+
+```powershell
+npx wrangler login
+npm ci
+npm run build
+npx wrangler deploy --config cloudflare/wrangler.toml
+```
+
+The first deployment creates the Worker named `unischedule` and prints its `workers.dev` URL.
+
+## 2. Configure provider secrets
+
+After the first deployment, configure these three secrets. You can use the Cloudflare dashboard under **Workers & Pages → unischedule → Settings → Variables and Secrets → Add → Secret**, or run these commands from the repository root:
 
 ```powershell
 npx wrangler secret put AI_PROVIDER_BASE_URL --config cloudflare/wrangler.toml
@@ -21,11 +34,11 @@ npx wrangler secret put AI_PROVIDER_API_KEY --config cloudflare/wrangler.toml
 npx wrangler secret put AI_PROVIDER_MODEL --config cloudflare/wrangler.toml
 ```
 
-For an OpenAI-compatible provider, the base URL should be the API root (for example, `https://api.example.com/v1`); the Worker appends `/chat/completions`. Enter the API key and the one model name when Wrangler prompts. Do not put secret values in Git, `wrangler.toml`, GitHub variables, or frontend environment files.
+For an OpenAI-compatible provider, the base URL should be the API root (for example, `https://api.example.com/v1`); the Worker appends `/chat/completions`. Enter the API key and the one fixed model name when prompted. Never put secret values in Git, `wrangler.toml`, GitHub variables, or frontend environment files.
 
-## 2. Local development
+## 3. Local development
 
-Create a local-only `cloudflare/.dev.vars` file (it is ignored by the repository's `.env*` rule) with:
+Create a local-only `cloudflare/.dev.vars` file (ignored by Git) with:
 
 ```dotenv
 AI_PROVIDER_BASE_URL="https://api.example.com/v1"
@@ -38,26 +51,14 @@ Then run:
 ```powershell
 npm ci
 npm run build
-npx wrangler dev --config cloudflare/wrangler.toml
+npm run worker:dev
 ```
 
 Wrangler serves the application and the `/rank` endpoint locally.
 
-## 3. Deploy from your computer
-
-Authenticate once, then deploy:
-
-```powershell
-npx wrangler login
-npm run build
-npx wrangler deploy --config cloudflare/wrangler.toml
-```
-
-The first deployment creates the Worker named `unischedule` and prints its `workers.dev` URL.
-
 ## 4. Configure GitHub Actions for automatic deployment
 
-In Cloudflare, create an API token with permission to deploy Workers, and copy your Cloudflare Account ID.
+In Cloudflare, create an API token using the **Edit Cloudflare Workers** template and restrict it to the account that owns this Worker. Copy your Cloudflare Account ID from the dashboard. The token must be stored only in GitHub; never paste it into source code or chat.
 
 In GitHub, open **Settings → Secrets and variables → Actions** for this repository:
 
@@ -65,7 +66,7 @@ In GitHub, open **Settings → Secrets and variables → Actions** for this repo
 - Add variable `CLOUDFLARE_ACCOUNT_ID` with the account ID.
 - Add variable `AI_RANKING_ENDPOINT` with the complete Worker URL ending in `/rank`, for example `https://unischedule.<your-workers-subdomain>.workers.dev/rank`.
 
-After these are configured, pushes to `main` build and deploy the app and Worker. The same endpoint variable is also used when building the Windows desktop release.
+After these are configured, pushes to `main` build and deploy the app and Worker. The same endpoint variable is embedded in Windows desktop builds. Web builds on the Worker domain can use the same-origin `/rank` route even before this variable is configured.
 
 ## 5. Protect the public endpoint
 
