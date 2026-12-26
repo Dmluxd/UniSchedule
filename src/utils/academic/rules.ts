@@ -40,6 +40,16 @@ function hasPassed(profile: AcademicProfile, code: string): boolean {
   return historyStatus(profile, code).includes('passed');
 }
 
+function isMainMaarefCourse(course: CurriculumCourse): boolean {
+  const type = (course.courseType || '')
+    .replace(/[ي]/g, 'ی')
+    .replace(/[ك]/g, 'ک')
+    .replace(/[\u200b-\u200f\ufeff]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  return type.includes('معارف اصلی');
+}
+
 function relationCodes(course: CurriculumCourse, kind: AcademicRelation['kind']): string[] {
   return course.relations
     .filter(relation => relation.kind === kind && relation.courseCode)
@@ -90,6 +100,17 @@ export function evaluateCourseEligibility(
 
   if (isRequirementPassed(profile, course.courseCode)) {
     reasons.push('این درس در سوابق تحصیلی با وضعیت قبولی ثبت شده و نباید دوباره اخذ شود.');
+  }
+
+  if (isMainMaarefCourse(course)) {
+    const anotherMainMaarefSelected = profile.curriculum.some(item =>
+      cleanCode(item.courseCode) !== courseCode &&
+      selectedCodes.has(cleanCode(item.courseCode)) &&
+      isMainMaarefCourse(item)
+    );
+    if (anotherMainMaarefSelected) {
+      reasons.push('در هر ترم فقط اخذ یک درس از گروه معارف اصلی مجاز است.');
+    }
   }
 
   // Every prerequisite is an independent AND requirement.
