@@ -455,7 +455,7 @@ export const AIPlannerView: React.FC<AIPlannerViewProps> = ({ catalogCourses, un
         <button type="button" disabled={busy || !canGenerate} onClick={generate} className="w-full rounded-xl bg-indigo-600 hover:bg-indigo-700 dark:bg-[#00B87C] dark:hover:bg-[#00d18d] disabled:opacity-40 text-white dark:text-black py-3.5 text-sm font-black transition-colors">
           {busy ? <><Loader2 className="w-4 h-4 inline ml-2 animate-spin" />در حال پردازش…</> : <><Sparkles className="w-4 h-4 inline ml-2" />تولید سناریوهای هوشمند</>}
         </button>
-        <p className="text-[11px] text-slate-500 leading-5">فایل‌های HTML فقط در حافظه همین صفحه پردازش می‌شوند. نام، شماره دانشجویی، تصویر و اطلاعات هویتی به مدل ارسال نمی‌شود. مدل فقط برای مرتب‌سازی سناریوهای معتبر استفاده می‌شود؛ قوانین آموزشی توسط کد برنامه اعمال می‌شوند.</p>
+        <p className="text-[11px] text-slate-500 leading-5">گزارش‌های HTML فقط روی دستگاه خودت ذخیره و پردازش می‌شوند. نام، شماره دانشجویی، تصویر، نمرات و سوابق خام به مدل ارسال نمی‌شوند؛ فقط مشخصات دروسِ سناریوهای معتبر برای رتبه‌بندی ارسال می‌شود. مدل فقط برای مرتب‌سازی سناریوهای معتبر استفاده می‌شود؛ قوانین آموزشی توسط کد برنامه اعمال می‌شوند.</p>
       </div>
 
       {scenarios.length > 0 && <div className="rounded-3xl border border-slate-200 dark:border-[#2a2b30] bg-white dark:bg-[#18191d] p-5 space-y-4">
