@@ -134,27 +134,42 @@ test('only one main Maaref course may be selected in a term', () => {
 });
 
 
-test('women students can select women and mixed offerings but not men or unknown groups', () => {
-  const data = profile('nit', [curriculumCourse('11111')]);
+
+test('women students can select women and mixed groups, excluding men and unknown groups', () => {
+  const data = profile('nit', [
+    curriculumCourse('11111'), curriculumCourse('22222'),
+    curriculumCourse('33333'), curriculumCourse('44444')
+  ]);
   const result = generateValidScenarios([
     { ...offering('11111'), id: 'women', gender: 'women' },
-    { ...offering('11111'), id: 'men', gender: 'men' },
-    { ...offering('11111'), id: 'mixed', gender: 'mixed' },
-    { ...offering('11111'), id: 'unknown' }
-  ], data, { minCredits: 3, maxCredits: 3, maxScenarios: 10, studentGender: 'women' });
-  assert.deepEqual(result.scenarios.flatMap(item => item.courses.map(course => course.id)).sort(), ['mixed', 'women']);
+    { ...offering('22222'), id: 'men', gender: 'men' },
+    { ...offering('33333'), id: 'mixed', gender: 'mixed' },
+    { ...offering('44444'), id: 'unknown' }
+  ], data, { minCredits: 6, maxCredits: 6, maxScenarios: 10, studentGender: 'women' });
+  const selectedIds = result.scenarios.flatMap(item => item.courses.map(course => course.id));
+  assert.ok(selectedIds.includes('women'));
+  assert.ok(selectedIds.includes('mixed'));
+  assert.ok(!selectedIds.includes('men'));
+  assert.ok(!selectedIds.includes('unknown'));
   assert.ok(result.warnings.some(warning => warning.includes('گروه')));
 });
 
-test('men students can select men and mixed offerings but not women or unknown groups', () => {
-  const data = profile('nit', [curriculumCourse('11111')]);
+test('men students can select men and mixed groups, excluding women and unknown groups', () => {
+  const data = profile('nit', [
+    curriculumCourse('11111'), curriculumCourse('22222'),
+    curriculumCourse('33333'), curriculumCourse('44444')
+  ]);
   const result = generateValidScenarios([
     { ...offering('11111'), id: 'women', gender: 'women' },
-    { ...offering('11111'), id: 'men', gender: 'men' },
-    { ...offering('11111'), id: 'mixed', gender: 'mixed' },
-    { ...offering('11111'), id: 'unknown' }
-  ], data, { minCredits: 3, maxCredits: 3, maxScenarios: 10, studentGender: 'men' });
-  assert.deepEqual(result.scenarios.flatMap(item => item.courses.map(course => course.id)).sort(), ['men', 'mixed']);
+    { ...offering('22222'), id: 'men', gender: 'men' },
+    { ...offering('33333'), id: 'mixed', gender: 'mixed' },
+    { ...offering('44444'), id: 'unknown' }
+  ], data, { minCredits: 6, maxCredits: 6, maxScenarios: 10, studentGender: 'men' });
+  const selectedIds = result.scenarios.flatMap(item => item.courses.map(course => course.id));
+  assert.ok(selectedIds.includes('men'));
+  assert.ok(selectedIds.includes('mixed'));
+  assert.ok(!selectedIds.includes('women'));
+  assert.ok(!selectedIds.includes('unknown'));
 });
 
 test('gender eligibility is enforced before scenario generation', () => {
