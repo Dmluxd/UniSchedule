@@ -6,6 +6,7 @@ coverage/
 *.log
 .DS_Store
 .env*
+**/.dev.vars*
 AiStudio Code/
 Beta Feature/
 UniSchedule_Poster_4x5.png

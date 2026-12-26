@@ -9,11 +9,6 @@ contextBridge.exposeInMainWorld('electronAPI', {
   pauseDownload: () => ipcRenderer.invoke('pause-download'),
   cancelDownload: () => ipcRenderer.invoke('cancel-download'),
   quitAndInstall: () => ipcRenderer.invoke('quit-and-install'),
-  getAiKeyStatus: () => ipcRenderer.invoke('ai-key-status'),
-  saveAiSettings: (settings) => ipcRenderer.invoke('save-ai-settings', settings),
-  removeAiKey: () => ipcRenderer.invoke('remove-ai-key'),
-  testAiConnection: () => ipcRenderer.invoke('test-ai-connection'),
-  rankAiScenarios: (payload) => ipcRenderer.invoke('rank-ai-scenarios', payload),
   onDownloadProgress: (callback) => {
     const handler = (_, progress) => callback(progress);
     ipcRenderer.on('updater-download-progress', handler);
