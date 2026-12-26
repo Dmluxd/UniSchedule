@@ -47,6 +47,8 @@ export interface PlanningOptions {
   maxScenarios?: number;
   maxSearchNodes?: number;
   preferredCourseCodes?: string[];
+  /** Student category used only for local eligibility filtering; never sent to AI. */
+  studentGender?: 'women' | 'men';
 }
 
 export interface GeneratedScenario {
