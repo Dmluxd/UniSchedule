@@ -234,10 +234,35 @@ export const AIPlannerView: React.FC<AIPlannerViewProps> = ({ catalogCourses, un
         } else {
           setNotice({ type: 'info', message: 'سناریوها با موتور قوانین تولید شدند؛ رتبه‌بندی AI در دسترس نبود و از ترتیب قطعی استفاده شد.' });
         }
+      } else if (!isElectron && import.meta.env.VITE_AI_RANKING_ENDPOINT) {
+        try {
+          const response = await fetch(import.meta.env.VITE_AI_RANKING_ENDPOINT, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload),
+          });
+          if (!response.ok) throw new Error('HTTP ' + response.status);
+          const webResult = await response.json() as { success?: boolean; rankedScenarioIds?: string[]; model?: string };
+          if (webResult.success && webResult.rankedScenarioIds?.length) {
+            const order = new Map(webResult.rankedScenarioIds.map((id, index) => [Number(id), index]));
+            ranked = [...result.scenarios].sort((a, b) => {
+              const ai = result.scenarios.indexOf(a);
+              const bi = result.scenarios.indexOf(b);
+              return (order.get(ai) ?? 999) - (order.get(bi) ?? 999);
+            }).map(item => ({
+              ...item,
+              source: order.has(result.scenarios.indexOf(item)) ? 'ai-ranked' as const : 'deterministic' as const
+            }));
+          } else {
+            setNotice({ type: 'info', message: 'سناریوها با موتور قوانین ساخته شدند؛ سرویس مشترک رتبه‌بندی قابل استفاده نبود.' });
+          }
+        } catch {
+          setNotice({ type: 'info', message: 'سناریوها با موتور قوانین ساخته شدند؛ اتصال سرویس مشترک AI در دسترس نبود.' });
+        }
       } else if (!isElectron) {
-        setNotice({ type: 'info', message: 'موتور قوانین محلی فعال است. اتصال AI فقط در نسخه دسکتاپ و با ذخیره امن کلید در دسترس است.' });
+        setNotice({ type: 'info', message: 'موتور قوانین محلی فعال است. سرویس مشترک رتبه‌بندی AI هنوز برای این نسخه وب تنظیم نشده است.' });
       } else {
-        setNotice({ type: 'info', message: 'سناریوها با موتور قوانین محلی تولید شدند. برای رتبه‌بندی AI، کلید API را تنظیم کن.' });
+        setNotice({ type: 'info', message: 'سناریوها با موتور قوانین محلی تولید شدند. برای رتبه‌بندی AI، تنظیمات ارائه‌دهنده را تکمیل کن.' });
       }
       setScenarios(ranked);
       if (result.warnings.length) setParseWarnings(previous => [...previous, ...result.warnings]);
