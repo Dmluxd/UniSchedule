@@ -511,7 +511,7 @@ export const AIPlannerView: React.FC<AIPlannerViewProps> = ({ catalogCourses, un
               <input dir="ltr" value={baseUrl} onChange={event => setBaseUrl(event.target.value)} placeholder="https://api.example.com/v1" className="mt-1 w-full rounded-xl border border-slate-200 dark:border-[#383a40] bg-slate-50 dark:bg-[#111214] p-2.5 text-xs" />
             </label>
             <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300">کلید API
-              <input type="password" value={apiKey} onChange={event => setApiKey(event.target.value)} placeholder={keyConfigured ? 'برای حفظ کلید قبلی خالی بگذار' : 'کلید API را وارد کن'} autoComplete="off" className="mt-1 w-full rounded-xl border border-slate-200 dark:border-[#383a40] bg-slate-50 dark:bg-[#111214] px-3 py-2.5 text-xs" />
+              <input type="password" dir="ltr" value={apiKey} onChange={event => setApiKey(event.target.value)} placeholder={keyConfigured ? 'برای حفظ کلید قبلی خالی بگذار' : 'کلید API را وارد کن'} autoComplete="off" className="mt-1 w-full rounded-xl border border-slate-200 dark:border-[#383a40] bg-slate-50 dark:bg-[#111214] px-3 py-2.5 text-xs text-left placeholder:text-left" />
             </label>
             <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300">Model
               <input dir="ltr" value={modelName} onChange={event => setModelName(event.target.value)} placeholder="model-name" className="mt-1 w-full rounded-xl border border-slate-200 dark:border-[#383a40] bg-slate-50 dark:bg-[#111214] p-2.5 text-xs" />
