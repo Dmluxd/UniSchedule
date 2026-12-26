@@ -1,3 +1,4 @@
+// Regression coverage for authoritative NIT report statuses and chart-defined precedence.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import type { Course } from '../src/types/schedule';
