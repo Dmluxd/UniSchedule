@@ -1,10 +1,10 @@
 import React, { useMemo, useState } from 'react';
-import { AlertCircle, CheckCircle2, FileUp, KeyRound, Loader2, LockKeyhole, Sparkles, Trash2, GraduationCap, FileText, Check } from 'lucide-react';
+import { AlertCircle, CheckCircle2, FileUp, KeyRound, Loader2, LockKeyhole, Sparkles, Trash2, GraduationCap, FileText } from 'lucide-react';
 import type { Course, SchedulePlan } from '../types/schedule';
 import { generateValidScenarios, parseNitAcademicReports, normalizeAcademicStatus, type AcademicProfile, type AcademicStatus, type GeneratedScenario } from '../utils/academic';
 import { toPersianDigits } from '../utils/timeUtils';
 import { getAcademicReports, saveAcademicReports } from '../utils/academicReportsStorage';
-import { SUPPORTED_UNIVERSITIES, type UniversityId } from '../utils/parsers';
+import type { UniversityId } from '../utils/parsers';
 
 interface AIPlannerViewProps {
   catalogCourses: Course[];
@@ -17,7 +17,9 @@ type Notice = { type: 'success' | 'error' | 'info'; message: string };
 export const AIPlannerView: React.FC<AIPlannerViewProps> = ({ catalogCourses, universityId, onAppendPlans }) => {
   const [minCredits, setMinCredits] = useState(12);
   const [maxCredits, setMaxCredits] = useState(24);
-  const [selectedUniversity, setSelectedUniversity] = useState<UniversityId>((universityId as UniversityId) || 'nit');
+  const selectedUniversity = universityId as UniversityId | undefined;
+  const [provider, setProvider] = useState('byNara');
+  const [baseUrl, setBaseUrl] = useState('https://router.bynara.id/v1');
   const [report271, setReport271] = useState('');
   const [report272, setReport272] = useState('');
   const [report271Name, setReport271Name] = useState('');
@@ -40,10 +42,11 @@ export const AIPlannerView: React.FC<AIPlannerViewProps> = ({ catalogCourses, un
   const totalCurriculumCredits = useMemo(() => profile?.curriculum.reduce((sum, item) => sum + item.credits, 0) || 0, [profile]);
 
   React.useEffect(() => {
-    if (universityId && SUPPORTED_UNIVERSITIES.some(item => item.id === universityId)) {
-      setSelectedUniversity(universityId as UniversityId);
+    if (selectedUniversity !== 'nit') {
+      setProfile(null);
+      setScenarios([]);
     }
-  }, [universityId]);
+  }, [selectedUniversity]);
 
   React.useEffect(() => {
     let cancelled = false;
@@ -55,7 +58,7 @@ export const AIPlannerView: React.FC<AIPlannerViewProps> = ({ catalogCourses, un
         setReport271Name(saved.report271Name || '');
         setReport272Name(saved.report272Name || '');
         setStatusOverrides(saved.statusOverrides || {});
-        if (saved.report271?.trim() && saved.report272?.trim()) {
+        if (selectedUniversity === 'nit' && saved.report271?.trim() && saved.report272?.trim()) {
           try {
             const parsed = parseNitAcademicReports(saved.report271, saved.report272, saved.statusOverrides || {});
             setDetectedStatusLabels(Array.from(new Set(parsed.history.map(item => item.rawStatus).filter((value): value is string => Boolean(value)))));
@@ -77,10 +80,10 @@ export const AIPlannerView: React.FC<AIPlannerViewProps> = ({ catalogCourses, un
   }, []);
 
   React.useEffect(() => {
-    if (!reportsStorageReady) return;
+    if (!reportsStorageReady || selectedUniversity !== 'nit') return;
     saveAcademicReports({ report271, report272, report271Name, report272Name, statusOverrides })
       .catch(() => setNotice({ type: 'error', message: 'ذخیره گزارش‌های تحصیلی روی دستگاه انجام نشد.' }));
-  }, [reportsStorageReady, report271, report272, report271Name, report272Name, statusOverrides]);
+  }, [reportsStorageReady, selectedUniversity, report271, report272, report271Name, report272Name, statusOverrides]);
 
   React.useEffect(() => {
     if (!window.electronAPI?.isElectron) return;
@@ -88,6 +91,8 @@ export const AIPlannerView: React.FC<AIPlannerViewProps> = ({ catalogCourses, un
       setKeyConfigured(status.configured);
       setSecureStorageAvailable(status.secureStorageAvailable);
       setModelName(status.model);
+      setProvider(status.provider || 'byNara');
+      setBaseUrl(status.baseUrl || 'https://router.bynara.id/v1');
     }).catch(() => setNotice({ type: 'error', message: 'وضعیت تنظیمات اتصال هوش مصنوعی دریافت نشد.' }));
   }, []);
 
@@ -104,7 +109,7 @@ export const AIPlannerView: React.FC<AIPlannerViewProps> = ({ catalogCourses, un
   const parseReports = () => {
     setNotice(null);
     if (selectedUniversity !== 'nit') {
-      setNotice({ type: 'error', message: 'قوانین و Parserهای فعلی این بخش مخصوص دانشگاه صنعتی نوشیروانی بابل هستند.' });
+      setNotice({ type: 'error', message: 'ابتدا گزارش ۱۱۰ دانشگاه صنعتی نوشیروانی بابل را از بخش بانک دروس وارد کن؛ همه گزارش‌ها باید متعلق به همین دانشگاه باشند.' });
       return;
     }
     setScenarios([]);
@@ -141,7 +146,7 @@ export const AIPlannerView: React.FC<AIPlannerViewProps> = ({ catalogCourses, un
     }
     setBusy(true);
     try {
-      const result = await window.electronAPI.saveAiKey(apiKey.trim());
+      const result = await window.electronAPI.saveAiSettings({ provider, baseUrl, model: modelName, apiKey: apiKey.trim() });
       if (!result.success) throw new Error(result.error || 'ذخیره کلید انجام نشد.');
       setApiKey('');
       setKeyConfigured(true);
@@ -157,7 +162,7 @@ export const AIPlannerView: React.FC<AIPlannerViewProps> = ({ catalogCourses, un
     try {
       const result = await window.electronAPI.testAiConnection();
       setNotice(result.success
-        ? { type: 'success', message: `اتصال به NaraRouter و مدل ${result.model} موفق بود.` }
+        ? { type: 'success', message: `اتصال به ${provider} و مدل ${result.model} موفق بود.` }
         : { type: 'error', message: result.error || 'اتصال ناموفق بود.' });
     } catch { setNotice({ type: 'error', message: 'آزمون اتصال ناموفق بود.' }); }
     finally { setBusy(false); }
@@ -173,6 +178,10 @@ export const AIPlannerView: React.FC<AIPlannerViewProps> = ({ catalogCourses, un
   };
 
   const generate = async () => {
+    if (selectedUniversity !== 'nit') {
+      setNotice({ type: 'error', message: 'سناریوی هوشمند فعلاً فقط برای دانشگاه صنعتی نوشیروانی بابل فعال است. ابتدا بانک دروس همین دانشگاه را انتخاب کن.' });
+      return;
+    }
     if (!profile) {
       setNotice({ type: 'error', message: 'ابتدا گزارش‌های ۲۷۱ و ۲۷۲ را پردازش کن.' });
       return;
@@ -269,30 +278,18 @@ export const AIPlannerView: React.FC<AIPlannerViewProps> = ({ catalogCourses, un
           </div>
         </div>
 
-        <div className="space-y-3">
+        <div className="rounded-2xl border border-indigo-200 dark:border-emerald-900/50 bg-indigo-50/60 dark:bg-emerald-950/15 p-4 space-y-2">
           <div className="flex items-center gap-2">
             <GraduationCap className="w-4 h-4 text-indigo-600 dark:text-emerald-400" />
-            <h2 className="text-sm font-extrabold text-slate-800 dark:text-slate-100">۱. دانشگاه خود را انتخاب کنید</h2>
+            <h2 className="text-sm font-extrabold text-slate-800 dark:text-slate-100">دانشگاه انتخاب‌شده برای همه گزارش‌ها</h2>
           </div>
-          <div className="grid sm:grid-cols-2 gap-2">
-            {SUPPORTED_UNIVERSITIES.map(university => {
-              const selected = selectedUniversity === university.id;
-              const supported = university.id === 'nit';
-              return (
-                <button key={university.id} type="button" disabled={!supported}
-                  onClick={() => { setSelectedUniversity(university.id); setProfile(null); setScenarios([]); setNotice(null); }}
-                  className={`rounded-xl border p-3 text-right flex items-center justify-between gap-3 transition-colors ${selected ? 'border-indigo-500 dark:border-emerald-500 bg-indigo-50 dark:bg-emerald-950/20 ring-1 ring-indigo-500/20' : 'border-slate-200 dark:border-[#303137]'} ${supported ? 'hover:border-indigo-400 cursor-pointer' : 'opacity-50 cursor-not-allowed'}`}>
-                  <span className="min-w-0">
-                    <span className="block text-xs font-bold text-slate-800 dark:text-slate-100">{university.name}</span>
-                    <span className="block text-[10px] text-slate-500 mt-1">{supported ? 'گزارش‌های ۲۷۱ و ۲۷۲ پشتیبانی می‌شوند' : 'پشتیبانی گزارش‌های آموزشی این دانشگاه هنوز اضافه نشده'}</span>
-                  </span>
-                  <span className={`w-5 h-5 rounded-full border flex items-center justify-center shrink-0 ${selected ? 'bg-indigo-600 dark:bg-emerald-500 border-indigo-600 dark:border-emerald-500 text-white dark:text-black' : 'border-slate-300 dark:border-slate-600'}`}>
-                    {selected && <Check className="w-3 h-3" />}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
+          {selectedUniversity === 'nit' ? (
+            <p className="text-xs font-bold text-emerald-700 dark:text-emerald-300">دانشگاه صنعتی نوشیروانی بابل — گزارش ۱۱۰ بانک دروس و گزارش‌های ۲۷۱ و ۲۷۲ همگی باید متعلق به همین دانشگاه باشند.</p>
+          ) : selectedUniversity ? (
+            <p className="text-xs text-amber-700 dark:text-amber-300">دانشگاه فعلی در بانک دروس پشتیبانی می‌شود، اما سناریوی هوشمند آن هنوز فعال نشده است. فعلاً فقط نوشیروانی بابل پشتیبانی می‌شود.</p>
+          ) : (
+            <p className="text-xs text-amber-700 dark:text-amber-300">ابتدا از بخش بانک دروس، گزارش ۱۱۰ را وارد و دانشگاه را انتخاب کن. انتخاب همان‌جا برای تمام گزارش‌های این بخش اعمال می‌شود.</p>
+          )}
         </div>
 
         {selectedUniversity === 'nit' ? <>
@@ -397,15 +394,28 @@ export const AIPlannerView: React.FC<AIPlannerViewProps> = ({ catalogCourses, un
         </div>
 
         <div className="rounded-2xl border border-slate-200 dark:border-[#303137] p-4 space-y-3">
-          <div className="flex items-center gap-2"><LockKeyhole className="w-4 h-4 text-emerald-600" /><h2 className="text-sm font-extrabold text-slate-800 dark:text-slate-100">اتصال هوش مصنوعی NaraRouter</h2></div>
-          {!isElectron ? <p className="text-xs text-amber-700 dark:text-amber-300">برای جلوگیری از قرارگرفتن کلید در کد مرورگر، اتصال API در نسخه وب غیرفعال است؛ موتور قطعی قوانین همچنان قابل استفاده است. تنظیم امن کلید در نسخه دسکتاپ انجام می‌شود.</p> : <>
-            <p className="text-[11px] text-slate-500">مدل انتخاب‌شده: <strong dir="ltr">{modelName}</strong>. کلید در فضای امن سیستم‌عامل ذخیره می‌شود و به رابط React برگردانده نمی‌شود.</p>
-            {!secureStorageAvailable && <p className="text-xs text-rose-600">ذخیره‌سازی امن سیستم‌عامل در دسترس نیست؛ تا زمان فراهم‌شدن آن کلید ذخیره نخواهد شد.</p>}
-            <div className="flex flex-col sm:flex-row gap-2">
-              <input type="password" value={apiKey} onChange={event => setApiKey(event.target.value)} placeholder="کلید جدید NaraRouter" autoComplete="off" className="flex-1 rounded-xl border border-slate-200 dark:border-[#383a40] bg-slate-50 dark:bg-[#111214] px-3 py-2.5 text-xs" />
-              <button type="button" disabled={busy || !secureStorageAvailable} onClick={saveApiKey} className="rounded-xl bg-slate-800 dark:bg-slate-200 text-white dark:text-slate-900 px-4 py-2.5 text-xs font-bold disabled:opacity-50"><KeyRound className="w-3.5 h-3.5 inline ml-1" />ذخیره امن</button>
+          <div className="flex items-center gap-2"><LockKeyhole className="w-4 h-4 text-emerald-600" /><h2 className="text-sm font-extrabold text-slate-800 dark:text-slate-100">تنظیمات اتصال هوش مصنوعی</h2></div>
+          {!isElectron ? <p className="text-xs text-amber-700 dark:text-amber-300">در نسخه وب، رتبه‌بندی AI از طریق سرویس امن مشترک Cloudflare انجام می‌شود؛ کلید ارائه‌دهنده داخل مرورگر قرار نمی‌گیرد. تا زمان تنظیم آدرس سرویس، موتور قطعی قوانین فعال است.</p> : <>
+            <div className="grid sm:grid-cols-2 gap-2">
+              <label className="text-[11px] font-bold text-slate-600 dark:text-slate-300">ارائه‌دهنده
+                <select value={provider} onChange={event => { const value = event.target.value; setProvider(value); if (value === 'byNara') { setBaseUrl('https://router.bynara.id/v1'); setModelName('glm-5.3-flash-free'); } else if (value === 'OpenAI') { setBaseUrl('https://api.openai.com/v1'); setModelName('gpt-4o-mini'); } else if (value === 'OpenRouter') { setBaseUrl('https://openrouter.ai/api/v1'); setModelName('openai/gpt-4o-mini'); } }} className="mt-1 w-full rounded-xl border border-slate-200 dark:border-[#383a40] bg-slate-50 dark:bg-[#111214] p-2.5 text-xs">
+                  <option value="byNara">byNara</option><option value="OpenAI">OpenAI</option><option value="OpenRouter">OpenRouter</option><option value="سازگار با OpenAI">سرویس سفارشی / سازگار با OpenAI</option>
+                </select>
+              </label>
+              <label className="text-[11px] font-bold text-slate-600 dark:text-slate-300">نام مدل
+                <input dir="ltr" value={modelName} onChange={event => setModelName(event.target.value)} placeholder="model-name" className="mt-1 w-full rounded-xl border border-slate-200 dark:border-[#383a40] bg-slate-50 dark:bg-[#111214] p-2.5 text-xs" />
+              </label>
             </div>
+            <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300">Base URL
+              <input dir="ltr" value={baseUrl} onChange={event => setBaseUrl(event.target.value)} placeholder="https://your-provider.example/v1" className="mt-1 w-full rounded-xl border border-slate-200 dark:border-[#383a40] bg-slate-50 dark:bg-[#111214] p-2.5 text-xs" />
+            </label>
+            <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300">کلید API
+              <input type="password" value={apiKey} onChange={event => setApiKey(event.target.value)} placeholder={keyConfigured ? 'برای حفظ کلید قبلی خالی بگذار' : 'کلید API را وارد کن'} autoComplete="off" className="mt-1 w-full rounded-xl border border-slate-200 dark:border-[#383a40] bg-slate-50 dark:bg-[#111214] px-3 py-2.5 text-xs" />
+            </label>
+            <p className="text-[11px] text-slate-500">هر ارائه‌دهنده سازگار با قالب OpenAI Chat Completions قابل استفاده است. کلید فقط با رمزنگاری امن سیستم‌عامل ذخیره می‌شود؛ Base URL و مدل به‌صورت تنظیمات محلی نگهداری می‌شوند.</p>
+            {!secureStorageAvailable && <p className="text-xs text-rose-600">ذخیره‌سازی امن سیستم‌عامل در دسترس نیست؛ کلید ذخیره نخواهد شد.</p>}
             <div className="flex flex-wrap items-center gap-2">
+              <button type="button" disabled={busy || !secureStorageAvailable || !baseUrl.trim() || !modelName.trim()} onClick={saveApiKey} className="rounded-xl bg-slate-800 dark:bg-slate-200 text-white dark:text-slate-900 px-4 py-2.5 text-xs font-bold disabled:opacity-50"><KeyRound className="w-3.5 h-3.5 inline ml-1" />ذخیره تنظیمات</button>
               <span className="text-[11px] text-slate-500">{keyConfigured ? 'کلید روی این دستگاه ذخیره شده است.' : 'کلیدی ذخیره نشده است.'}</span>
               <button type="button" disabled={busy || !keyConfigured} onClick={testApi} className="text-xs font-bold text-indigo-600 dark:text-emerald-400 disabled:opacity-40">آزمون اتصال</button>
               <button type="button" disabled={busy || !keyConfigured} onClick={removeApiKey} className="text-xs font-bold text-rose-600 disabled:opacity-40"><Trash2 className="w-3 h-3 inline ml-1" />حذف کلید</button>
