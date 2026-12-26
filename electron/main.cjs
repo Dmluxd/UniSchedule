@@ -22,7 +22,7 @@ ipcMain.handle('open-external', async (_, url) => {
 const fs = require('fs');
 const { safeStorage } = require('electron');
 
-const DEFAULT_AI_PROVIDER = { provider: 'openai-compatible', baseUrl: 'https://router.bynara.id/v1', model: 'glm-5.3-flash-free' };
+const DEFAULT_AI_PROVIDER = { provider: 'byNara', baseUrl: 'https://router.bynara.id/v1', model: 'glm-5.3-flash-free' };
 const aiKeyFile = () => path.join(app.getPath('userData'), 'ai-provider-key.enc');
 const aiConfigFile = () => path.join(app.getPath('userData'), 'ai-provider-config.json');
 function normalizeAiBaseUrl(value) {
