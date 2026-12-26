@@ -2,7 +2,7 @@ export interface Env {
   AI_PROVIDER_BASE_URL: string;
   AI_PROVIDER_API_KEY: string;
   AI_PROVIDER_MODEL: string;
-  ASSETS: Fetcher;
+  ASSETS: { fetch(request: Request): Promise<Response> };
 }
 
 type ScenarioInput = {
