@@ -55,5 +55,6 @@ export interface SchedulePlan {
   name: string;
   courses: Course[];
   createdAt: number;
+  source?: 'manual' | 'ai';
 }
 

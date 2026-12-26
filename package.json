@@ -12,6 +12,7 @@
     "preview": "vite preview",
     "clean": "rm -rf dist release server.js",
     "lint": "tsc --noEmit",
+    "test": "tsx --test tests/academic-rules.test.ts",
     "electron:dev": "concurrently -k \"vite --port=3000\" \"wait-on tcp:3000 && cross-env ELECTRON_START_URL=http://localhost:3000 NODE_ENV=development electron .\"",
     "electron:build": "vite build --base=./ && electron-builder"
   },

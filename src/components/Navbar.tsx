@@ -1,7 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { 
   LayoutGrid, Plus, Printer, 
-  HelpCircle, Layers, Moon, Sun,
+  HelpCircle, Layers, Moon, Sun, Sparkles,
   ArrowUpCircle, ChevronDown, Check,
   Pencil, Copy, Trash2, PlusCircle, Share2, Coffee
 } from 'lucide-react';
@@ -9,8 +9,8 @@ import { SchedulePlan } from '../types/schedule';
 import { toPersianDigits } from '../utils/timeUtils';
 
 interface NavbarProps {
-  activeTab: 'grid' | 'help' | 'update';
-  setActiveTab: (tab: 'grid' | 'help' | 'update') => void;
+  activeTab: 'grid' | 'help' | 'update' | 'ai-planner';
+  setActiveTab: (tab: 'grid' | 'help' | 'update' | 'ai-planner') => void;
   onOpenAddModal: () => void;
   plans: SchedulePlan[];
   activePlanId: string;
@@ -106,7 +106,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                     {p.name}
                   </span>
                   <span className="text-[10px] text-slate-500 dark:text-slate-400 font-medium block mt-0.5">
-                    {toPersianDigits(p.courses.length)} درس
+                    {toPersianDigits(p.courses.length)} درس • {p.source === 'ai' ? 'ساخته‌شده با هوش مصنوعی' : 'دستی'}
                   </span>
                 </div>
               </div>
@@ -214,6 +214,19 @@ export const Navbar: React.FC<NavbarProps> = ({
           >
             <LayoutGrid className="w-3.5 h-3.5" />
             جدول هفتگی کلاس‌ها
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab('ai-planner')}
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all whitespace-nowrap cursor-pointer ${
+              activeTab === 'ai-planner'
+                ? 'bg-white dark:bg-[#2a2b30] text-indigo-600 dark:text-emerald-400 shadow-xs'
+                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+            }`}
+          >
+            <Sparkles className="w-3.5 h-3.5" />
+            تولید هوشمند
           </button>
 
           <button
@@ -384,6 +397,19 @@ export const Navbar: React.FC<NavbarProps> = ({
         >
           <LayoutGrid className="w-3.5 h-3.5" />
           <span>جدول هفتگی</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveTab('ai-planner')}
+          className={`flex-1 flex items-center justify-center gap-1 text-[11px] sm:text-xs font-bold py-1.5 px-2 rounded-lg transition-all whitespace-nowrap cursor-pointer ${
+            activeTab === 'ai-planner'
+              ? 'bg-white dark:bg-[#2a2b30] text-indigo-600 dark:text-emerald-400 shadow-xs border border-slate-200 dark:border-[#383a40]'
+              : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+          }`}
+        >
+          <Sparkles className="w-3.5 h-3.5" />
+          <span>هوشمند</span>
         </button>
 
         <button
