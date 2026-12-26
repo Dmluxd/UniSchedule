@@ -13,35 +13,22 @@ export const Footer: React.FC<FooterProps> = ({ onOpenAnnouncement, onOpenDonati
     <footer className="mt-12 mb-6 w-full print:hidden" dir="rtl">
       <div className="bg-slate-100/60 dark:bg-[#131416]/60 border border-slate-200 dark:border-[#2a2b30] rounded-3xl p-6 md:p-8 flex flex-col items-center justify-center text-center space-y-6 transition-colors duration-200">
         
-        {/* Telegram Channel Callout Card with Animated Gradient */}
-        <div className="w-full max-w-2xl bg-gradient-to-r from-blue-500/20 via-indigo-500/20 to-purple-500/20 dark:from-blue-950/60 dark:via-indigo-950/60 dark:to-purple-950/60 animate-gradient border border-blue-200/80 dark:border-blue-800/60 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row items-center justify-between gap-4 shadow-xs">
-          <div className="flex items-center gap-3.5 text-right">
-            <div className="w-11 h-11 rounded-2xl bg-blue-500 text-white flex items-center justify-center shrink-0 shadow-md">
-              <Send className="w-5 h-5 -mr-0.5" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="font-extrabold text-sm sm:text-base text-slate-900 dark:text-slate-100">
-                  کانال رسمی تلگرام UniSchedule
-                </span>
-                <span className="text-[10px] bg-blue-100 dark:bg-blue-900/60 text-blue-700 dark:text-blue-300 font-black px-2 py-0.5 rounded-full">
-                  اطلاع‌رسانی
-                </span>
-              </div>
-              <p className="text-xs text-slate-600 dark:text-slate-400 mt-1 leading-relaxed">
-                برای آگاهی از انتشار نسخه‌های جدید، قابلیت‌های پیش‌رو و آموزش‌ها، در کانال تلگرام عضو شوید.
-              </p>
-            </div>
+        {/* Upstream project credit */}
+        <div className="w-full max-w-2xl bg-gradient-to-r from-slate-500/10 via-indigo-500/10 to-sky-500/10 dark:from-slate-900/60 dark:via-indigo-950/50 dark:to-sky-950/50 border border-slate-200 dark:border-slate-700/60 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div className="text-right">
+            <div className="font-extrabold text-sm sm:text-base text-slate-900 dark:text-slate-100">قدردانی از سازنده پروژه پایه</div>
+            <p className="text-xs text-slate-600 dark:text-slate-400 mt-1 leading-relaxed">
+              این نسخه توسعه‌یافته بر پایه پروژه ارزشمند UniSchedule ساخته شده است. از Ali Mohamadi بابت انتشار و توسعه نسخه اصلی صمیمانه سپاسگزاریم.
+            </p>
           </div>
-
           <a
-            href={CREATOR_INFO.telegramChannelUrl}
+            href={CREATOR_INFO.upstreamRepositoryUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="w-full sm:w-auto px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-black transition-all shadow-xs flex items-center justify-center gap-2 whitespace-nowrap active:scale-95 cursor-pointer"
+            className="w-full sm:w-auto px-5 py-2.5 bg-slate-800 hover:bg-slate-900 dark:bg-slate-700 dark:hover:bg-slate-600 text-white rounded-xl text-xs font-black transition-all flex items-center justify-center gap-2 whitespace-nowrap"
           >
-            <Send className="w-4 h-4" />
-            <span dir="ltr">{CREATOR_INFO.telegramChannelHandle}</span>
+            <Github className="w-4 h-4" />
+            <span>مخزن سازنده اصلی</span>
           </a>
         </div>
 
@@ -85,7 +72,7 @@ export const Footer: React.FC<FooterProps> = ({ onOpenAnnouncement, onOpenDonati
             <Code2 className="w-6 h-6" />
           </div>
           <p className="text-sm md:text-base text-slate-700 dark:text-slate-300 font-medium leading-relaxed">
-            جهت بهبود مستمر و ارتقای کیفیت این ابزار، صمیمانه پذیرای نظرات، پیشنهادات و گزارش مشکلات شما هستم.
+            من، {CREATOR_INFO.displayName}، برای بهبود مستمر این ابزار صمیمانه پذیرای نظرات، پیشنهادات و گزارش مشکلات شما هستم.
             <br className="hidden md:block" />
             اگر این پروژه برایتان مفید واقع شد، با دادن ستاره در گیت‌هاب (<Star className="inline w-4 h-4 text-amber-500 fill-amber-500 mx-1 mb-1" />) از آن حمایت کنید.
           </p>
