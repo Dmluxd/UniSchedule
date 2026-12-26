@@ -17,6 +17,7 @@ type Notice = { type: 'success' | 'error' | 'info'; message: string };
 export const AIPlannerView: React.FC<AIPlannerViewProps> = ({ catalogCourses, universityId, onAppendPlans }) => {
   const [minCredits, setMinCredits] = useState(12);
   const [maxCredits, setMaxCredits] = useState(24);
+  const [studentGender, setStudentGender] = useState<'women' | 'men' | ''>('');
   const selectedUniversity = universityId as UniversityId | undefined;
   const [baseUrl, setBaseUrl] = useState('');
   const [report271, setReport271] = useState('');
@@ -37,7 +38,7 @@ export const AIPlannerView: React.FC<AIPlannerViewProps> = ({ catalogCourses, un
   const [reportsStorageReady, setReportsStorageReady] = useState(false);
 
   const isElectron = typeof window !== 'undefined' && Boolean(window.electronAPI?.isElectron);
-  const canGenerate = Boolean(selectedUniversity === 'nit' && profile && catalogCourses.length && minCredits >= 12 && maxCredits <= 24 && minCredits <= maxCredits);
+  const canGenerate = Boolean(selectedUniversity === 'nit' && profile && catalogCourses.length && studentGender && minCredits >= 12 && maxCredits <= 24 && minCredits <= maxCredits);
   const totalCurriculumCredits = useMemo(() => profile?.curriculum.reduce((sum, item) => sum + item.credits, 0) || 0, [profile]);
 
   React.useEffect(() => {
@@ -188,6 +189,10 @@ export const AIPlannerView: React.FC<AIPlannerViewProps> = ({ catalogCourses, un
       setNotice({ type: 'error', message: 'ابتدا گزارش ۱۱۰ را از بخش بانک دروس وارد کن.' });
       return;
     }
+    if (!studentGender) {
+      setNotice({ type: 'error', message: 'برای فیلتر گروه‌های مجاز، جنسیت دانشجو را انتخاب کن.' });
+      return;
+    }
     if (!Number.isInteger(minCredits) || !Number.isInteger(maxCredits) || minCredits < 12 || maxCredits > 24 || minCredits > maxCredits) {
       setNotice({ type: 'error', message: 'بازه واحد باید بین ۱۲ تا ۲۴ باشد و حداقل از حداکثر بیشتر نباشد.' });
       return;
@@ -196,7 +201,7 @@ export const AIPlannerView: React.FC<AIPlannerViewProps> = ({ catalogCourses, un
     setNotice({ type: 'info', message: 'در حال ساخت سناریوهای معتبر با بررسی قوانین آموزشی و تداخل‌ها…' });
     try {
       const result = generateValidScenarios(catalogCourses, profile, {
-        minCredits, maxCredits, maxScenarios: 8, maxSearchNodes: 16000
+        minCredits, maxCredits, maxScenarios: 8, maxSearchNodes: 16000, studentGender
       });
       if (!result.scenarios.length) {
         setScenarios([]);
@@ -402,6 +407,20 @@ export const AIPlannerView: React.FC<AIPlannerViewProps> = ({ catalogCourses, un
           </div>
           <button type="button" onClick={parseReports} className="rounded-xl bg-amber-600 hover:bg-amber-700 text-white px-4 py-2.5 text-xs font-bold">اعمال وضعیت‌ها و پردازش مجدد</button>
         </div>}
+
+        <div className="rounded-2xl border border-slate-200 dark:border-[#303137] p-4 space-y-3">
+          <h2 className="text-sm font-extrabold text-slate-800 dark:text-slate-100">جنسیت دانشجو</h2>
+          <p className="text-[11px] text-slate-500">این انتخاب فقط روی همین دستگاه برای فیلتر گروه‌های مجاز استفاده می‌شود و به سرویس هوش مصنوعی ارسال نخواهد شد.</p>
+          <div className="grid grid-cols-2 gap-3">
+            <label className={`flex items-center gap-2 rounded-xl border p-3 text-xs cursor-pointer ${studentGender === 'women' ? 'border-indigo-500 bg-indigo-50 dark:bg-indigo-950/30' : 'border-slate-200 dark:border-[#383a40]'}`}>
+              <input type="radio" name="student-gender" value="women" checked={studentGender === 'women'} onChange={() => { setStudentGender('women'); setScenarios([]); }} /> بانوان
+            </label>
+            <label className={`flex items-center gap-2 rounded-xl border p-3 text-xs cursor-pointer ${studentGender === 'men' ? 'border-indigo-500 bg-indigo-50 dark:bg-indigo-950/30' : 'border-slate-200 dark:border-[#383a40]'}`}>
+              <input type="radio" name="student-gender" value="men" checked={studentGender === 'men'} onChange={() => { setStudentGender('men'); setScenarios([]); }} /> آقایان
+            </label>
+          </div>
+          <p className="text-[11px] text-slate-500">بانوان: گروه‌های بانوان و مختلط؛ آقایان: گروه‌های آقایان و مختلط. گروه‌های با دسته نامشخص انتخاب نمی‌شوند.</p>
+        </div>
 
         <div className="rounded-2xl border border-slate-200 dark:border-[#303137] p-4 space-y-3">
           <h2 className="text-sm font-extrabold text-slate-800 dark:text-slate-100">محدوده انتخاب واحد</h2>
