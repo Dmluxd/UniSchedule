@@ -24,6 +24,9 @@ export const AIPlannerView: React.FC<AIPlannerViewProps> = ({ catalogCourses, un
   const [report272, setReport272] = useState('');
   const [report271Name, setReport271Name] = useState('');
   const [report272Name, setReport272Name] = useState('');
+  const [draggingReport, setDraggingReport] = useState<'271' | '272' | null>(null);
+  const report271InputRef = React.useRef<HTMLInputElement>(null);
+  const report272InputRef = React.useRef<HTMLInputElement>(null);
   const [profile, setProfile] = useState<AcademicProfile | null>(null);
   const [parseWarnings, setParseWarnings] = useState<string[]>([]);
   const [detectedStatusLabels, setDetectedStatusLabels] = useState<string[]>([]);
@@ -103,6 +106,70 @@ export const AIPlannerView: React.FC<AIPlannerViewProps> = ({ catalogCourses, un
     setProfile(null);
     setScenarios([]);
     setNotice({ type: 'info', message: 'محتوای گزارش دریافت شد؛ برای تحلیل، هر دو گزارش را پردازش کن.' });
+  };
+
+  const handleReportDrop = (event: React.DragEvent<HTMLDivElement>, report: '271' | '272') => {
+    event.preventDefault();
+    event.stopPropagation();
+    setDraggingReport(null);
+    const file = event.dataTransfer.files?.[0];
+    if (!file) return;
+    const isHtml = /\\.(html|htm)$/i.test(file.name) || file.type.includes('html') || file.type === 'text/plain';
+    if (!isHtml) {
+      setNotice({ type: 'error', message: 'فرمت فایل نامعتبر است. لطفاً فایل HTML با پسوند html یا htm انتخاب کن.' });
+      return;
+    }
+    void readFile(file, report);
+  };
+
+  const handleReportFileChange = (event: React.ChangeEvent<HTMLInputElement>, report: '271' | '272') => {
+    void readFile(event.target.files?.[0], report);
+    event.target.value = '';
+  };
+
+  const renderReportUpload = (report: '271' | '272') => {
+    const is271 = report === '271';
+    const name = is271 ? report271Name : report272Name;
+    const dragging = draggingReport === report;
+    const inputRef = is271 ? report271InputRef : report272InputRef;
+    return (
+      <div className="space-y-2">
+        <div
+          role="button"
+          tabIndex={0}
+          onClick={() => inputRef.current?.click()}
+          onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); inputRef.current?.click(); } }}
+          onDragOver={event => { event.preventDefault(); event.stopPropagation(); setDraggingReport(report); }}
+          onDragEnter={event => { event.preventDefault(); event.stopPropagation(); setDraggingReport(report); }}
+          onDragLeave={event => { event.preventDefault(); event.stopPropagation(); if (!event.currentTarget.contains(event.relatedTarget as Node)) setDraggingReport(null); }}
+          onDrop={event => handleReportDrop(event, report)}
+          className={`w-full min-h-44 flex flex-col items-center justify-center p-6 border-2 border-dashed rounded-3xl transition-all cursor-pointer select-none group ${dragging
+            ? 'border-indigo-500 dark:border-emerald-400 bg-indigo-50/90 dark:bg-emerald-950/60 ring-4 ring-indigo-500/20 dark:ring-emerald-500/20 scale-[1.01]'
+            : 'border-indigo-200 dark:border-emerald-800/40 bg-white dark:bg-[#131416] hover:bg-indigo-50/50 dark:hover:bg-emerald-950/20 hover:border-indigo-300 dark:hover:border-emerald-700/60'}`}
+        >
+          <input
+            ref={inputRef}
+            type="file"
+            accept=".html,.htm,text/html"
+            className="hidden"
+            onChange={event => handleReportFileChange(event, report)}
+            onClick={event => event.stopPropagation()}
+          />
+          <div className={`w-14 h-14 rounded-2xl flex items-center justify-center mb-3 transition-transform ${dragging
+            ? 'bg-indigo-600 dark:bg-[#00B87C] text-white dark:text-black scale-110 animate-bounce shadow-md'
+            : 'bg-indigo-50 dark:bg-emerald-950/40 text-indigo-600 dark:text-emerald-400 border border-indigo-100 dark:border-emerald-800/40 group-hover:scale-110'}`}>
+            <FileUp className="w-7 h-7" />
+          </div>
+          <span className={`font-extrabold text-sm text-center ${dragging ? 'text-indigo-700 dark:text-emerald-300' : 'text-slate-800 dark:text-slate-100'}`}>
+            {dragging ? 'فایل HTML را همینجا رها کن...' : 'انتخاب یا رها کردن (Drag & Drop) فایل HTML'}
+          </span>
+          <span className="text-slate-400 dark:text-slate-500 text-[11px] mt-1.5 text-center">
+            {dragging ? 'برای بارگذاری، فایل را رها کن' : 'فایل گزارش را اینجا بکش و رها کن یا برای انتخاب کلیک کن'}
+          </span>
+          {name && <span className="mt-3 inline-flex items-center gap-2 rounded-full bg-emerald-50 dark:bg-emerald-950/30 px-3 py-1.5 text-[11px] font-bold text-emerald-700 dark:text-emerald-300"><CheckCircle2 className="w-3.5 h-3.5" />{name}</span>}
+        </div>
+      </div>
+    );
   };
 
   const parseReports = () => {
@@ -350,26 +417,28 @@ export const AIPlannerView: React.FC<AIPlannerViewProps> = ({ catalogCourses, un
           <h2 className="text-sm font-extrabold text-slate-800 dark:text-slate-100">۲. فایل گزارش‌ها را بارگذاری یا کد HTML را وارد کنید</h2>
         </div>
         <div className="grid md:grid-cols-2 gap-3">
-          <label className="rounded-2xl border border-slate-200 dark:border-[#303137] p-4 space-y-2">
-            <span className="block text-sm font-bold text-slate-800 dark:text-slate-100">گزارش ۲۷۱ — چارت و روابط دروس</span>
-            <span className="block text-[11px] text-slate-500">پیش‌نیاز، هم‌نیاز، متضاد و معادل</span>
-            <input type="file" accept=".html,.htm,text/html,.txt,text/plain" onChange={event => readFile(event.target.files?.[0], '271')} className="block w-full text-xs" />
-            {report271Name && <span className="text-[11px] text-emerald-600">{report271Name}</span>}
+          <div className="rounded-2xl border border-slate-200 dark:border-[#303137] p-4 space-y-3">
+            <div>
+              <span className="block text-sm font-bold text-slate-800 dark:text-slate-100">گزارش ۲۷۱ — چارت و روابط دروس</span>
+              <span className="block text-[11px] text-slate-500 mt-1">پیش‌نیاز، هم‌نیاز، متضاد و معادل</span>
+            </div>
+            {renderReportUpload('271')}
             <div className="border-t border-slate-200 dark:border-[#303137] pt-3 space-y-2">
               <p className="text-[11px] font-bold text-slate-500">یا کد کامل HTML گزارش ۲۷۱ (OuterHTML) را مستقیماً اینجا Paste کن:</p>
               <textarea value={report271} onChange={event => { setReport271(event.target.value); setReport271Name(''); setProfile(null); setScenarios([]); }} placeholder="<!DOCTYPE html> ... یا <html> ... </html>" dir="ltr" spellCheck={false} className="w-full h-28 rounded-xl border border-slate-200 dark:border-[#383a40] bg-slate-50 dark:bg-[#111214] p-3 text-left text-[11px] font-mono resize-y" />
             </div>
-          </label>
-          <label className="rounded-2xl border border-slate-200 dark:border-[#303137] p-4 space-y-2">
-            <span className="block text-sm font-bold text-slate-800 dark:text-slate-100">گزارش ۲۷۲ — سوابق تحصیلی</span>
-            <span className="block text-[11px] text-slate-500">وضعیت درس، ترم اخذ و نمره</span>
-            <input type="file" accept=".html,.htm,text/html,.txt,text/plain" onChange={event => readFile(event.target.files?.[0], '272')} className="block w-full text-xs" />
-            {report272Name && <span className="text-[11px] text-emerald-600">{report272Name}</span>}
+          </div>
+          <div className="rounded-2xl border border-slate-200 dark:border-[#303137] p-4 space-y-3">
+            <div>
+              <span className="block text-sm font-bold text-slate-800 dark:text-slate-100">گزارش ۲۷۲ — سوابق تحصیلی</span>
+              <span className="block text-[11px] text-slate-500 mt-1">وضعیت درس، ترم اخذ و نمره</span>
+            </div>
+            {renderReportUpload('272')}
             <div className="border-t border-slate-200 dark:border-[#303137] pt-3 space-y-2">
               <p className="text-[11px] font-bold text-slate-500">یا کد کامل HTML گزارش ۲۷۲ (OuterHTML) را مستقیماً اینجا Paste کن:</p>
               <textarea value={report272} onChange={event => { setReport272(event.target.value); setReport272Name(''); setProfile(null); setScenarios([]); }} placeholder="<!DOCTYPE html> ... یا <html> ... </html>" dir="ltr" spellCheck={false} className="w-full h-28 rounded-xl border border-slate-200 dark:border-[#383a40] bg-slate-50 dark:bg-[#111214] p-3 text-left text-[11px] font-mono resize-y" />
             </div>
-          </label>
+          </div>
         </div>
         </> : <div className="rounded-2xl border border-amber-200 dark:border-amber-900/50 bg-amber-50 dark:bg-amber-950/20 p-4 text-xs leading-6 text-amber-800 dark:text-amber-200">
           در حال حاضر Parser گزارش‌های چارت و سوابق تحصیلی فقط برای دانشگاه صنعتی نوشیروانی بابل پیاده‌سازی شده است. انتخاب دانشگاه‌های دیگر تا زمان آماده‌شدن Parser و قواعد اختصاصی آن‌ها غیرفعال است.
