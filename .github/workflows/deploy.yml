@@ -31,6 +31,8 @@ jobs:
       - name: Install dependencies
         run: npm ci
       - name: Build
+        env:
+          VITE_AI_RANKING_ENDPOINT: ${{ vars.AI_RANKING_ENDPOINT }}
         run: npm run build
       - name: Setup Pages
         uses: actions/configure-pages@v5
