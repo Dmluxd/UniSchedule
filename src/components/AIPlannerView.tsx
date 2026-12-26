@@ -1,9 +1,10 @@
 import React, { useMemo, useState } from 'react';
-import { AlertCircle, CheckCircle2, FileUp, KeyRound, Loader2, LockKeyhole, Sparkles, Trash2 } from 'lucide-react';
+import { AlertCircle, CheckCircle2, FileUp, KeyRound, Loader2, LockKeyhole, Sparkles, Trash2, GraduationCap, FileText, Check } from 'lucide-react';
 import type { Course, SchedulePlan } from '../types/schedule';
 import { generateValidScenarios, parseNitAcademicReports, normalizeAcademicStatus, type AcademicProfile, type AcademicStatus, type GeneratedScenario } from '../utils/academic';
 import { toPersianDigits } from '../utils/timeUtils';
 import { getAcademicReports, saveAcademicReports } from '../utils/academicReportsStorage';
+import { SUPPORTED_UNIVERSITIES, type UniversityId } from '../utils/parsers';
 
 interface AIPlannerViewProps {
   catalogCourses: Course[];
@@ -16,6 +17,7 @@ type Notice = { type: 'success' | 'error' | 'info'; message: string };
 export const AIPlannerView: React.FC<AIPlannerViewProps> = ({ catalogCourses, universityId, onAppendPlans }) => {
   const [minCredits, setMinCredits] = useState(12);
   const [maxCredits, setMaxCredits] = useState(24);
+  const [selectedUniversity, setSelectedUniversity] = useState<UniversityId>((universityId as UniversityId) || 'nit');
   const [report271, setReport271] = useState('');
   const [report272, setReport272] = useState('');
   const [report271Name, setReport271Name] = useState('');
@@ -34,8 +36,14 @@ export const AIPlannerView: React.FC<AIPlannerViewProps> = ({ catalogCourses, un
   const [reportsStorageReady, setReportsStorageReady] = useState(false);
 
   const isElectron = typeof window !== 'undefined' && Boolean(window.electronAPI?.isElectron);
-  const canGenerate = Boolean(profile && catalogCourses.length && minCredits >= 12 && maxCredits <= 24 && minCredits <= maxCredits);
+  const canGenerate = Boolean(selectedUniversity === 'nit' && profile && catalogCourses.length && minCredits >= 12 && maxCredits <= 24 && minCredits <= maxCredits);
   const totalCurriculumCredits = useMemo(() => profile?.curriculum.reduce((sum, item) => sum + item.credits, 0) || 0, [profile]);
+
+  React.useEffect(() => {
+    if (universityId && SUPPORTED_UNIVERSITIES.some(item => item.id === universityId)) {
+      setSelectedUniversity(universityId as UniversityId);
+    }
+  }, [universityId]);
 
   React.useEffect(() => {
     let cancelled = false;
@@ -95,7 +103,7 @@ export const AIPlannerView: React.FC<AIPlannerViewProps> = ({ catalogCourses, un
 
   const parseReports = () => {
     setNotice(null);
-    if (universityId && universityId !== 'nit') {
+    if (selectedUniversity !== 'nit') {
       setNotice({ type: 'error', message: 'قوانین و Parserهای فعلی این بخش مخصوص دانشگاه صنعتی نوشیروانی بابل هستند.' });
       return;
     }
@@ -261,6 +269,61 @@ export const AIPlannerView: React.FC<AIPlannerViewProps> = ({ catalogCourses, un
           </div>
         </div>
 
+        <div className="space-y-3">
+          <div className="flex items-center gap-2">
+            <GraduationCap className="w-4 h-4 text-indigo-600 dark:text-emerald-400" />
+            <h2 className="text-sm font-extrabold text-slate-800 dark:text-slate-100">۱. دانشگاه خود را انتخاب کنید</h2>
+          </div>
+          <div className="grid sm:grid-cols-2 gap-2">
+            {SUPPORTED_UNIVERSITIES.map(university => {
+              const selected = selectedUniversity === university.id;
+              const supported = university.id === 'nit';
+              return (
+                <button key={university.id} type="button" disabled={!supported}
+                  onClick={() => { setSelectedUniversity(university.id); setProfile(null); setScenarios([]); setNotice(null); }}
+                  className={`rounded-xl border p-3 text-right flex items-center justify-between gap-3 transition-colors ${selected ? 'border-indigo-500 dark:border-emerald-500 bg-indigo-50 dark:bg-emerald-950/20 ring-1 ring-indigo-500/20' : 'border-slate-200 dark:border-[#303137]'} ${supported ? 'hover:border-indigo-400 cursor-pointer' : 'opacity-50 cursor-not-allowed'}`}>
+                  <span className="min-w-0">
+                    <span className="block text-xs font-bold text-slate-800 dark:text-slate-100">{university.name}</span>
+                    <span className="block text-[10px] text-slate-500 mt-1">{supported ? 'گزارش‌های ۲۷۱ و ۲۷۲ پشتیبانی می‌شوند' : 'پشتیبانی گزارش‌های آموزشی این دانشگاه هنوز اضافه نشده'}</span>
+                  </span>
+                  <span className={`w-5 h-5 rounded-full border flex items-center justify-center shrink-0 ${selected ? 'bg-indigo-600 dark:bg-emerald-500 border-indigo-600 dark:border-emerald-500 text-white dark:text-black' : 'border-slate-300 dark:border-slate-600'}`}>
+                    {selected && <Check className="w-3 h-3" />}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {selectedUniversity === 'nit' ? <>
+        <div className="rounded-2xl border border-sky-200 dark:border-sky-900/50 bg-sky-50/70 dark:bg-sky-950/20 overflow-hidden">
+          <details>
+            <summary className="cursor-pointer list-none p-4 flex items-center justify-between gap-3 text-xs font-bold text-sky-900 dark:text-sky-200">
+              <span className="flex items-center gap-2"><FileText className="w-4 h-4" /> راهنمای دریافت گزارش‌های ۲۷۱ و ۲۷۲ از سامانه بهستان</span>
+              <span className="text-sky-600">⌄</span>
+            </summary>
+            <div className="border-t border-sky-200 dark:border-sky-900/50 p-4 space-y-3 text-[11px] leading-6 text-sky-950 dark:text-sky-100">
+              <p className="font-bold">گزارش ۲۷۱ — چارت دروس و روابط آموزشی</p>
+              <ol className="list-decimal pr-5 space-y-1">
+                <li>در سامانه بهستان دانشگاه صنعتی نوشیروانی بابل، گزارش شماره ۲۷۱ را باز کن.</li>
+                <li>خروجی کامل گزارش را در حالت جدولی نمایش بده.</li>
+                <li>در ابزار توسعه‌دهنده مرورگر، عنصر اصلی صفحه را انتخاب و از مسیر Copy، گزینه Copy outerHTML را بزن.</li>
+              </ol>
+              <p className="font-bold pt-2">گزارش ۲۷۲ — سوابق تحصیلی</p>
+              <ol className="list-decimal pr-5 space-y-1">
+                <li>گزارش شماره ۲۷۲ را در همان سامانه باز کن و همه سوابق را در خروجی جدولی نمایش بده.</li>
+                <li>مانند گزارش ۲۷۱، کد کامل صفحه را با Copy outerHTML کپی کن.</li>
+              </ol>
+              <p className="rounded-xl bg-white/70 dark:bg-black/20 p-3">برای هر گزارش می‌توانی کد کپی‌شده را مستقیماً در کادر مربوط Paste کنی؛ یا آن را در فایل متنی قرار بدهی، با پسوند HTML ذخیره و آپلود کنی. هر دو روش پذیرفته می‌شوند.</p>
+              <p className="text-amber-700 dark:text-amber-300 font-bold">توجه: هر دو گزارش باید متعلق به یک دانشجو و یک دانشگاه باشند. برای جلوگیری از تشخیص اشتباه روابط، فایل ناقص یا فقط بخشی از جدول را وارد نکن.</p>
+            </div>
+          </details>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <FileUp className="w-4 h-4 text-indigo-600 dark:text-emerald-400" />
+          <h2 className="text-sm font-extrabold text-slate-800 dark:text-slate-100">۲. فایل گزارش‌ها را بارگذاری یا کد HTML را وارد کنید</h2>
+        </div>
         <div className="grid md:grid-cols-2 gap-3">
           <label className="rounded-2xl border border-slate-200 dark:border-[#303137] p-4 space-y-2">
             <span className="block text-sm font-bold text-slate-800 dark:text-slate-100">گزارش ۲۷۱ — چارت و روابط دروس</span>
@@ -283,9 +346,12 @@ export const AIPlannerView: React.FC<AIPlannerViewProps> = ({ catalogCourses, un
             </div>
           </label>
         </div>
+        </> : <div className="rounded-2xl border border-amber-200 dark:border-amber-900/50 bg-amber-50 dark:bg-amber-950/20 p-4 text-xs leading-6 text-amber-800 dark:text-amber-200">
+          در حال حاضر Parser گزارش‌های چارت و سوابق تحصیلی فقط برای دانشگاه صنعتی نوشیروانی بابل پیاده‌سازی شده است. انتخاب دانشگاه‌های دیگر تا زمان آماده‌شدن Parser و قواعد اختصاصی آن‌ها غیرفعال است.
+        </div>}
 
         <div className="flex flex-col sm:flex-row gap-3">
-          <button type="button" onClick={parseReports} className="rounded-xl border border-indigo-200 dark:border-indigo-900 px-4 py-3 text-xs font-bold text-indigo-700 dark:text-indigo-300 hover:bg-indigo-50 dark:hover:bg-indigo-950/30">پردازش و اعتبارسنجی گزارش‌ها</button>
+          <button type="button" onClick={parseReports} disabled={selectedUniversity !== 'nit'} className="rounded-xl border border-indigo-200 dark:border-indigo-900 px-4 py-3 text-xs font-bold text-indigo-700 dark:text-indigo-300 hover:bg-indigo-50 dark:hover:bg-indigo-950/30 disabled:opacity-40">پردازش و اعتبارسنجی گزارش‌ها</button> className="rounded-xl border border-indigo-200 dark:border-indigo-900 px-4 py-3 text-xs font-bold text-indigo-700 dark:text-indigo-300 hover:bg-indigo-50 dark:hover:bg-indigo-950/30">پردازش و اعتبارسنجی گزارش‌ها</button>
           <div className="flex-1 flex items-center gap-2 text-[11px] text-slate-500">
             {profile ? <><CheckCircle2 className="w-4 h-4 text-emerald-500" /> {toPersianDigits(profile.curriculum.length)} درس چارت، {toPersianDigits(profile.history.length)} سابقه؛ مجموع واحدهای چارت {toPersianDigits(totalCurriculumCredits)}</> : 'هنوز گزارش‌ها پردازش نشده‌اند.'}
           </div>
@@ -296,7 +362,7 @@ export const AIPlannerView: React.FC<AIPlannerViewProps> = ({ catalogCourses, un
         {detectedStatusLabels.length > 0 && <div className="rounded-2xl border border-amber-200 dark:border-amber-900/50 p-4 space-y-3">
           <div>
             <h3 className="text-xs font-extrabold text-amber-800 dark:text-amber-200">بازبینی برچسب‌های وضعیت کارنامه</h3>
-            <p className="text-[11px] text-slate-500 mt-1">وضعیت‌هایی که معنای آن‌ها قطعی نیست، خودکار به قبولی تبدیل نمی‌شوند. برای نمونه «مصوب» تا زمان تأیید تو نامشخص می‌ماند.</p>
+            <p className="text-[11px] text-slate-500 mt-1">وضعیت‌هایی که معنای آن‌ها قطعی نیست، خودکار به قبولی تبدیل نمی‌شوند. وضعیت «مصوب» به معنی پاس‌شدن درس است؛ وضعیت خالی فقط یعنی پاس‌شدن آن در گزارش ثبت نشده و لزوماً به معنی مردودی نیست.</p>
           </div>
           <div className="grid sm:grid-cols-2 gap-3">
             {detectedStatusLabels.map(label => <label key={label} className="flex items-center justify-between gap-3 text-xs">
