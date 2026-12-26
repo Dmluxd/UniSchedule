@@ -3,11 +3,10 @@ name: Validate UniSchedule
 on:
   push:
     branches:
-      - develop
-      - feat/ai-course-planning-and-nit-rules
+      - main
   pull_request:
     branches:
-      - develop
+      - main
   workflow_dispatch:
 
 permissions:
