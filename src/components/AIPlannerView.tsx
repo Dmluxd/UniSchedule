@@ -351,7 +351,7 @@ export const AIPlannerView: React.FC<AIPlannerViewProps> = ({ catalogCourses, un
         </div>}
 
         <div className="flex flex-col sm:flex-row gap-3">
-          <button type="button" onClick={parseReports} disabled={selectedUniversity !== 'nit'} className="rounded-xl border border-indigo-200 dark:border-indigo-900 px-4 py-3 text-xs font-bold text-indigo-700 dark:text-indigo-300 hover:bg-indigo-50 dark:hover:bg-indigo-950/30 disabled:opacity-40">پردازش و اعتبارسنجی گزارش‌ها</button> className="rounded-xl border border-indigo-200 dark:border-indigo-900 px-4 py-3 text-xs font-bold text-indigo-700 dark:text-indigo-300 hover:bg-indigo-50 dark:hover:bg-indigo-950/30">پردازش و اعتبارسنجی گزارش‌ها</button>
+          <button type="button" onClick={parseReports} disabled={selectedUniversity !== 'nit'} className="rounded-xl border border-indigo-200 dark:border-indigo-900 px-4 py-3 text-xs font-bold text-indigo-700 dark:text-indigo-300 hover:bg-indigo-50 dark:hover:bg-indigo-950/30 disabled:opacity-40">پردازش و اعتبارسنجی گزارش‌ها</button>
           <div className="flex-1 flex items-center gap-2 text-[11px] text-slate-500">
             {profile ? <><CheckCircle2 className="w-4 h-4 text-emerald-500" /> {toPersianDigits(profile.curriculum.length)} درس چارت، {toPersianDigits(profile.history.length)} سابقه؛ مجموع واحدهای چارت {toPersianDigits(totalCurriculumCredits)}</> : 'هنوز گزارش‌ها پردازش نشده‌اند.'}
           </div>
