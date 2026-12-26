@@ -140,7 +140,7 @@ export const AIPlannerView: React.FC<AIPlannerViewProps> = ({ catalogCourses, un
 
   const saveApiKey = async () => {
     if (!window.electronAPI?.isElectron) return;
-    if (!apiKey.trim()) {
+    if (!apiKey.trim() && !keyConfigured) {
       setNotice({ type: 'error', message: 'کلید API را وارد کن.' });
       return;
     }
