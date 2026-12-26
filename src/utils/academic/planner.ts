@@ -21,6 +21,19 @@ function hasScheduleConflict(candidate: Course, selected: Course[]): boolean {
   return validateCourse({ sessions: candidate.sessions || [], exam: candidate.exam }, selected).hasConflict;
 }
 
+function normalizeFaculty(value?: string): string {
+  return (value || '')
+    .replace(/[ي]/g, 'ی')
+    .replace(/[ك]/g, 'ک')
+    .replace(/[\u200b-\u200f\ufeff]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function isMaarefFacultyCourse(course: Course): boolean {
+  return normalizeFaculty(course.faculty).includes('معارف');
+}
+
 function scoreScenario(courses: Course[], preferred: Set<string>): number {
   const credits = courses.reduce((sum, course) => sum + (Number(course.credits) || 0), 0);
   const preferredCount = courses.filter(course => preferred.has(codeKey(course.code))).length;
@@ -96,7 +109,12 @@ export function generateValidScenarios(
     const { curriculum, catalog: candidate } = candidates[index];
     const selectedCodes = new Set(selectedCurriculum.map(item => codeKey(item.courseCode)));
     const eligibility = evaluateCourseEligibility(curriculum, profile, selectedCodes, availableCodes);
+    // The university rule is based on the faculty shown in report 110,
+    // not the curriculum's generic course-type column in report 271.
+    const exceedsMaarefFacultyLimit = isMaarefFacultyCourse(candidate) &&
+      selectedCourses.some(isMaarefFacultyCourse);
     const canAdd = eligibility.eligible &&
+      !exceedsMaarefFacultyLimit &&
       !selectedCodes.has(codeKey(curriculum.courseCode)) &&
       !hasAcademicConflict(curriculum, selectedCurriculum, profile) &&
       !hasScheduleConflict(candidate, selectedCourses);
