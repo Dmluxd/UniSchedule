@@ -1,6 +1,7 @@
 import React from 'react';
 import { Mail, Github, Send, Star, Code2, Sparkles, MessageCircle, Coffee, Heart } from 'lucide-react';
 import { LATEST_ANNOUNCEMENT } from '../data/announcementData';
+import { CREATOR_INFO } from '../config/creator';
 
 interface FooterProps {
   onOpenAnnouncement?: () => void;
@@ -34,13 +35,13 @@ export const Footer: React.FC<FooterProps> = ({ onOpenAnnouncement, onOpenDonati
           </div>
 
           <a
-            href="https://t.me/UniSchedule_aut"
+            href={CREATOR_INFO.telegramChannelUrl}
             target="_blank"
             rel="noopener noreferrer"
             className="w-full sm:w-auto px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-black transition-all shadow-xs flex items-center justify-center gap-2 whitespace-nowrap active:scale-95 cursor-pointer"
           >
             <Send className="w-4 h-4" />
-            <span dir="ltr">@UniSchedule_aut</span>
+            <span dir="ltr">{CREATOR_INFO.telegramChannelHandle}</span>
           </a>
         </div>
 
@@ -118,35 +119,35 @@ export const Footer: React.FC<FooterProps> = ({ onOpenAnnouncement, onOpenDonati
           )}
 
           <a
-            href="mailto:alimhm@aut.ac.ir"
+            href={`mailto:${CREATOR_INFO.contactEmail}`}
             className="flex items-center gap-2 px-4 py-2.5 bg-white dark:bg-[#1c1d21] border border-slate-200 dark:border-[#2a2b30] hover:border-indigo-300 dark:hover:border-emerald-600 text-slate-700 dark:text-slate-300 rounded-xl text-xs sm:text-sm font-bold transition-all hover:shadow-xs"
           >
             <Mail className="w-4 h-4 text-rose-500" />
-            <span dir="ltr">alimhm@aut.ac.ir</span>
+            <span dir="ltr">{CREATOR_INFO.contactEmail}</span>
           </a>
           
           <a
-            href="https://t.me/alimhm_20"
+            href={CREATOR_INFO.telegramContactUrl}
             target="_blank"
             rel="noopener noreferrer"
             className="flex items-center gap-2 px-4 py-2.5 bg-white dark:bg-[#1c1d21] border border-slate-200 dark:border-[#2a2b30] hover:border-indigo-300 dark:hover:border-emerald-600 text-slate-700 dark:text-slate-300 rounded-xl text-xs sm:text-sm font-bold transition-all hover:shadow-xs"
           >
             <MessageCircle className="w-4 h-4 text-blue-500" />
-            <span dir="ltr">ارتباط مستقیم (@alimhm_20)</span>
+            <span dir="ltr">ارتباط مستقیم ({CREATOR_INFO.telegramContactHandle})</span>
           </a>
 
           <a
-            href="https://github.com/AliMhM20"
+            href={CREATOR_INFO.githubProfileUrl}
             target="_blank"
             rel="noopener noreferrer"
             className="flex items-center gap-2 px-4 py-2.5 bg-white dark:bg-[#1c1d21] border border-slate-200 dark:border-[#2a2b30] hover:border-indigo-300 dark:hover:border-emerald-600 text-slate-700 dark:text-slate-300 rounded-xl text-xs sm:text-sm font-bold transition-all hover:shadow-xs"
           >
             <Github className="w-4 h-4 text-slate-800 dark:text-slate-200" />
-            <span>پروفایل گیت‌هاب</span>
+            <span>{CREATOR_INFO.githubProfileLabel}</span>
           </a>
 
           <a
-            href="https://github.com/AliMhM20/UniSchedule"
+            href={CREATOR_INFO.githubRepositoryUrl}
             target="_blank"
             rel="noopener noreferrer"
             className="flex items-center gap-2 px-4 py-2.5 bg-white dark:bg-[#1c1d21] border border-slate-200 dark:border-[#2a2b30] hover:border-indigo-300 dark:hover:border-emerald-600 text-slate-700 dark:text-slate-300 rounded-xl text-xs sm:text-sm font-bold transition-all hover:shadow-xs"
