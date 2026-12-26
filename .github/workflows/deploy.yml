@@ -1,4 +1,4 @@
-name: Deploy to GitHub Pages
+name: Deploy UniSchedule to Cloudflare Workers
 
 on:
   push:
@@ -7,41 +7,35 @@ on:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
-  group: 'pages'
-  cancel-in-progress: false
+  group: cloudflare-production
+  cancel-in-progress: true
 
 jobs:
   deploy:
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
       - name: Set up Node
         uses: actions/setup-node@v4
         with:
           node-version: 24
           cache: 'npm'
+
       - name: Install dependencies
         run: npm ci
-      - name: Build
+
+      - name: Build web application
         env:
           VITE_AI_RANKING_ENDPOINT: ${{ vars.AI_RANKING_ENDPOINT }}
         run: npm run build
-      - name: Setup Pages
-        uses: actions/configure-pages@v5
+
+      - name: Deploy app and API Worker
+        uses: cloudflare/wrangler-action@v3
         with:
-          enablement: true
-      - name: Upload artifact
-        uses: actions/upload-pages-artifact@v3
-        with:
-          path: './dist'
-      - name: Deploy to GitHub Pages
-        id: deployment
-        uses: actions/deploy-pages@v4
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          command: deploy --config cloudflare/wrangler.toml
