@@ -221,7 +221,8 @@ export const AIPlannerView: React.FC<AIPlannerViewProps> = ({ catalogCourses, un
         return;
       }
       let ranked = result.scenarios;
-      const rankingEndpoint = import.meta.env.VITE_AI_RANKING_ENDPOINT?.trim();
+      const configuredEndpoint = import.meta.env.VITE_AI_RANKING_ENDPOINT?.trim();
+      const rankingEndpoint = configuredEndpoint || (typeof window !== 'undefined' && /^https?:$/.test(window.location.protocol) ? new URL('/rank', window.location.origin).toString() : '');
       if (rankingEndpoint) {
         try {
           const response = await fetch(rankingEndpoint, {
