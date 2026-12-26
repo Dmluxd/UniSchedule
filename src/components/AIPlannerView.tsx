@@ -239,7 +239,7 @@ export const AIPlannerView: React.FC<AIPlannerViewProps> = ({ catalogCourses, un
           const response = await fetch(import.meta.env.VITE_AI_RANKING_ENDPOINT, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(payload),
+            body: JSON.stringify({ scenarios: result.scenarios.map((scenario, index) => ({ id: String(index), credits: scenario.totalCredits, courses: scenario.courses.map(course => ({ code: course.code || '', name: course.name, credits: course.credits, preferred: Boolean(course.isStarred) })) })) }),
           });
           if (!response.ok) throw new Error('HTTP ' + response.status);
           const webResult = await response.json() as { success?: boolean; rankedScenarioIds?: string[]; model?: string };
