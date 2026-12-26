@@ -42,10 +42,16 @@ export function generateValidScenarios(
   const maxScenarios = Math.max(1, Math.min(20, options.maxScenarios ?? 5));
   const maxSearchNodes = Math.max(100, options.maxSearchNodes ?? 12000);
   const preferred = new Set((options.preferredCourseCodes || []).map(codeKey));
+  // When a student category is supplied, fail closed: only same-category and mixed
+  // offerings are eligible. Unknown/missing group categories are excluded.
+  const genderEligibleCatalog = options.studentGender
+    ? catalog.filter(offering => offering.gender === 'mixed' || offering.gender === options.studentGender)
+    : catalog;
+  const genderRejectedCount = catalog.length - genderEligibleCatalog.length;
   const passedCodes = new Set(profile.curriculum.filter(item => isRequirementPassed(profile, item.courseCode)).map(item => codeKey(item.courseCode)));
   const candidates = profile.curriculum
     .filter(item => !passedCodes.has(codeKey(item.courseCode)))
-    .flatMap(item => catalog
+    .flatMap(item => genderEligibleCatalog
       .filter(offering => codeKey(offering.code) === codeKey(item.courseCode))
       .map(offering => ({ curriculum: item, catalog: offering })));
   const matchedCurriculumCodes = new Set(candidates.map(item => codeKey(item.curriculum.courseCode)));
@@ -111,6 +117,8 @@ export function generateValidScenarios(
   const warnings: string[] = [];
   if (!finalScenarios.length) warnings.push('با اطلاعات فعلی، سناریوی معتبری در بازه واحد انتخاب‌شده پیدا نشد.');
   if (exploredNodes >= maxSearchNodes) warnings.push('برای جلوگیری از طولانی‌شدن پردازش، جست‌وجو در سقف تعیین‌شده متوقف شد.');
+  if (options.studentGender && genderRejectedCount > 0) warnings.push(`${genderRejectedCount} گروه به دلیل ناسازگاری دسته جنسیتی یا نامشخص‌بودن آن از انتخاب خودکار کنار گذاشته شد.`);
+  if (!options.studentGender) warnings.push('جنسیت دانشجو برای فیلتر گروه‌های مجاز تعیین نشده است؛ فیلتر جنسیتی اعمال نشد.');
   if (matchedCurriculumCodes.size < eligibleCurriculumCount) warnings.push('برخی دروس چارت در گزارش ارائه دروس پیدا نشدند و قابل انتخاب نبودند.');
   return {
     scenarios: finalScenarios,
