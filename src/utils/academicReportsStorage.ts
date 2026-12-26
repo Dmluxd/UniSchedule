@@ -3,6 +3,7 @@ import type { AcademicStatus } from './academic/types';
 export interface StoredAcademicReports {
   report271: string;
   report272: string;
+  universityId: 'nit';
   report271Name?: string;
   report272Name?: string;
   statusOverrides: Record<string, AcademicStatus>;
@@ -48,8 +49,12 @@ export async function getAcademicReports(): Promise<StoredAcademicReports | null
   try {
     const db = await openDB();
     return await new Promise((resolve, reject) => {
-      const request = db.transaction(STORE_NAME, 'readonly').objectStore(STORE_NAME).get('nit');
-      request.onsuccess = () => resolve((request.result as StoredAcademicReports | undefined) || readFallback());
+      const store = db.transaction(STORE_NAME, 'readonly').objectStore(STORE_NAME);
+      const request = store.get('nit');
+      request.onsuccess = () => {
+        const saved = (request.result as StoredAcademicReports | undefined) || readFallback();
+        resolve(saved ? { ...saved, universityId: 'nit' } : null);
+      };
       request.onerror = () => reject(request.error);
     });
   } catch {
@@ -58,7 +63,7 @@ export async function getAcademicReports(): Promise<StoredAcademicReports | null
 }
 
 export async function saveAcademicReports(value: Omit<StoredAcademicReports, 'updatedAt'>): Promise<void> {
-  const record = { ...value, id: 'nit', updatedAt: Date.now() };
+  const record = { ...value, universityId: 'nit' as const, id: 'nit', updatedAt: Date.now() };
   try {
     const db = await openDB();
     await new Promise<void>((resolve, reject) => {
