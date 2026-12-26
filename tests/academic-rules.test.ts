@@ -19,8 +19,9 @@ const offering = (code: string, sessions: Course['sessions'] = []): Course => ({
   sessions, createdAt: 1
 });
 
-test('status parser does not guess the meaning of مصوب', () => {
-  assert.equal(normalizeAcademicStatus('مصوب'), 'unknown');
+test('مصوب means passed, while a blank status remains unknown', () => {
+  assert.equal(normalizeAcademicStatus('مصوب'), 'passed');
+  assert.equal(normalizeAcademicStatus(''), 'unknown');
   assert.equal(normalizeAcademicStatus('مردود'), 'failed');
   assert.equal(normalizeAcademicStatus('حذف'), 'dropped');
   assert.equal(normalizeAcademicStatus('مصوب', { مصوب: 'passed' }), 'passed');
@@ -44,15 +45,26 @@ test('a corequisite may be passed previously or selected in the same term', () =
   assert.equal(evaluateCourseEligibility(dependent, data, new Set(['11111'])).eligible, true);
 });
 
-test('NIT failed prerequisite requires concurrent retake, while allowing the retake alone', () => {
+test('an unpassed prerequisite never becomes a corequisite, even for NIT or when selected concurrently', () => {
   const prerequisite = curriculumCourse('11111');
   const dependent = curriculumCourse('22222', [{ kind: 'prerequisite', courseCode: '11111' }]);
-  const data = profile('nit', [prerequisite, dependent], [historyCourse('11111', 'failed')]);
-  const withoutRetake = evaluateCourseEligibility(dependent, data);
-  assert.equal(withoutRetake.eligible, false);
-  assert.deepEqual(withoutRetake.mandatoryConcurrentCodes, ['11111']);
-  assert.equal(evaluateCourseEligibility(prerequisite, data).eligible, true);
+  for (const status of ['unknown', 'failed'] as const) {
+    const data = profile('nit', [prerequisite, dependent], [historyCourse('11111', status)]);
+    const withoutRetake = evaluateCourseEligibility(dependent, data);
+    assert.equal(withoutRetake.eligible, false);
+    assert.deepEqual(withoutRetake.mandatoryConcurrentCodes, []);
+    const withConcurrentSelection = evaluateCourseEligibility(dependent, data, new Set(['11111']));
+    assert.equal(withConcurrentSelection.eligible, false);
+    assert.equal(evaluateCourseEligibility(prerequisite, data).eligible, true);
+  }
+});
+
+test('a chart-defined corequisite may be selected in the same term', () => {
+  const corequisite = curriculumCourse('11111');
+  const dependent = curriculumCourse('22222', [{ kind: 'corequisite', courseCode: '11111' }]);
+  const data = profile('nit', [corequisite, dependent]);
   assert.equal(evaluateCourseEligibility(dependent, data, new Set(['11111'])).eligible, true);
+  assert.equal(evaluateCourseEligibility(dependent, data).eligible, false);
 });
 
 test('a dropped prerequisite does not activate the NIT failed-prerequisite exception', () => {
