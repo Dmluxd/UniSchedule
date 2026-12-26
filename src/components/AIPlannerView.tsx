@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { AlertCircle, CheckCircle2, FileUp, KeyRound, Loader2, LockKeyhole, Sparkles, Trash2, GraduationCap, FileText } from 'lucide-react';
+import { AlertCircle, CheckCircle2, FileUp, Loader2, Sparkles, GraduationCap, FileText } from 'lucide-react';
 import type { Course, SchedulePlan } from '../types/schedule';
 import { generateValidScenarios, parseNitAcademicReports, normalizeAcademicStatus, type AcademicProfile, type AcademicStatus, type GeneratedScenario } from '../utils/academic';
 import { toPersianDigits } from '../utils/timeUtils';
@@ -19,7 +19,6 @@ export const AIPlannerView: React.FC<AIPlannerViewProps> = ({ catalogCourses, un
   const [maxCredits, setMaxCredits] = useState(24);
   const [studentGender, setStudentGender] = useState<'women' | 'men' | ''>('');
   const selectedUniversity = universityId as UniversityId | undefined;
-  const [baseUrl, setBaseUrl] = useState('');
   const [report271, setReport271] = useState('');
   const [report272, setReport272] = useState('');
   const [report271Name, setReport271Name] = useState('');
@@ -33,14 +32,9 @@ export const AIPlannerView: React.FC<AIPlannerViewProps> = ({ catalogCourses, un
   const [statusOverrides, setStatusOverrides] = useState<Record<string, AcademicStatus>>({});
   const [scenarios, setScenarios] = useState<GeneratedScenario[]>([]);
   const [notice, setNotice] = useState<Notice | null>(null);
-  const [apiKey, setApiKey] = useState('');
-  const [keyConfigured, setKeyConfigured] = useState(false);
-  const [secureStorageAvailable, setSecureStorageAvailable] = useState(false);
-  const [modelName, setModelName] = useState('');
   const [busy, setBusy] = useState(false);
   const [reportsStorageReady, setReportsStorageReady] = useState(false);
 
-  const isElectron = typeof window !== 'undefined' && Boolean(window.electronAPI?.isElectron);
   const canGenerate = Boolean(selectedUniversity === 'nit' && profile && catalogCourses.length && studentGender && minCredits >= 12 && maxCredits <= 24 && minCredits <= maxCredits);
   const totalCurriculumCredits = useMemo(() => profile?.curriculum.reduce((sum, item) => sum + item.credits, 0) || 0, [profile]);
 
@@ -87,16 +81,6 @@ export const AIPlannerView: React.FC<AIPlannerViewProps> = ({ catalogCourses, un
     saveAcademicReports({ report271, report272, report271Name, report272Name, statusOverrides })
       .catch(() => setNotice({ type: 'error', message: 'ذخیره گزارش‌های تحصیلی روی دستگاه انجام نشد.' }));
   }, [reportsStorageReady, selectedUniversity, report271, report272, report271Name, report272Name, statusOverrides]);
-
-  React.useEffect(() => {
-    if (!window.electronAPI?.isElectron) return;
-    window.electronAPI.getAiKeyStatus().then(status => {
-      setKeyConfigured(status.configured);
-      setSecureStorageAvailable(status.secureStorageAvailable);
-      setModelName(status.model);
-      setBaseUrl(status.baseUrl || '');
-    }).catch(() => setNotice({ type: 'error', message: 'وضعیت تنظیمات اتصال هوش مصنوعی دریافت نشد.' }));
-  }, []);
 
   const readFile = async (file: File | undefined, report: '271' | '272') => {
     if (!file) return;
@@ -204,45 +188,6 @@ export const AIPlannerView: React.FC<AIPlannerViewProps> = ({ catalogCourses, un
     }
   };
 
-  const saveApiKey = async () => {
-    if (!window.electronAPI?.isElectron) return;
-    if (!apiKey.trim() && !keyConfigured) {
-      setNotice({ type: 'error', message: 'کلید API را وارد کن.' });
-      return;
-    }
-    setBusy(true);
-    try {
-      const result = await window.electronAPI.saveAiSettings({ baseUrl, model: modelName, apiKey: apiKey.trim() });
-      if (!result.success) throw new Error(result.error || 'ذخیره کلید انجام نشد.');
-      setApiKey('');
-      setKeyConfigured(true);
-      setNotice({ type: 'success', message: 'کلید در فضای امن سیستم‌عامل ذخیره شد؛ مقدار آن در برنامه یا مخزن نگهداری نمی‌شود.' });
-    } catch (error) {
-      setNotice({ type: 'error', message: error instanceof Error ? error.message : 'ذخیره کلید ناموفق بود.' });
-    } finally { setBusy(false); }
-  };
-
-  const testApi = async () => {
-    if (!window.electronAPI?.isElectron) return;
-    setBusy(true);
-    try {
-      const result = await window.electronAPI.testAiConnection();
-      setNotice(result.success
-        ? { type: 'success', message: `اتصال به سرویس هوش مصنوعی و مدل ${result.model} موفق بود.` }
-        : { type: 'error', message: result.error || 'اتصال ناموفق بود.' });
-    } catch { setNotice({ type: 'error', message: 'آزمون اتصال ناموفق بود.' }); }
-    finally { setBusy(false); }
-  };
-
-  const removeApiKey = async () => {
-    if (!window.electronAPI?.isElectron) return;
-    const result = await window.electronAPI.removeAiKey();
-    if (result.success) {
-      setKeyConfigured(false);
-      setNotice({ type: 'success', message: 'کلید ذخیره‌شده از دستگاه حذف شد.' });
-    } else setNotice({ type: 'error', message: result.error || 'حذف کلید ناموفق بود.' });
-  };
-
   const generate = async () => {
     if (selectedUniversity !== 'nit') {
       setNotice({ type: 'error', message: 'سناریوی هوشمند فعلاً فقط برای دانشگاه صنعتی نوشیروانی بابل فعال است. ابتدا بانک دروس همین دانشگاه را انتخاب کن.' });
@@ -276,43 +221,27 @@ export const AIPlannerView: React.FC<AIPlannerViewProps> = ({ catalogCourses, un
         return;
       }
       let ranked = result.scenarios;
-      if (isElectron && keyConfigured && window.electronAPI) {
-        const payload = {
-          scenarios: result.scenarios.map((scenario, index) => ({
-            id: String(index),
-            credits: scenario.totalCredits,
-            courses: scenario.courses.map(course => ({
-              code: course.code || '',
-              name: course.name,
-              credits: course.credits,
-              preferred: Boolean(course.isStarred)
-            }))
-          }))
-        };
-        const aiResult = await window.electronAPI.rankAiScenarios(payload);
-        if (aiResult.success && aiResult.rankedScenarioIds?.length) {
-          // Apply the model's ordering without accepting any course changes.
-          const order = new Map(aiResult.rankedScenarioIds.map((id, index) => [Number(id), index]));
-          ranked = [...result.scenarios].sort((a, b) => {
-            const ai = result.scenarios.indexOf(a);
-            const bi = result.scenarios.indexOf(b);
-            return (order.get(ai) ?? 999) - (order.get(bi) ?? 999);
-          }).map(item => ({
-            ...item,
-            source: order.has(result.scenarios.indexOf(item)) ? 'ai-ranked' as const : 'deterministic' as const
-          }));
-        } else {
-          setNotice({ type: 'info', message: 'سناریوها با موتور قوانین تولید شدند؛ رتبه‌بندی AI در دسترس نبود و از ترتیب قطعی استفاده شد.' });
-        }
-      } else if (!isElectron && import.meta.env.VITE_AI_RANKING_ENDPOINT) {
+      const rankingEndpoint = import.meta.env.VITE_AI_RANKING_ENDPOINT?.trim();
+      if (rankingEndpoint) {
         try {
-          const response = await fetch(import.meta.env.VITE_AI_RANKING_ENDPOINT, {
+          const response = await fetch(rankingEndpoint, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ scenarios: result.scenarios.map((scenario, index) => ({ id: String(index), credits: scenario.totalCredits, courses: scenario.courses.map(course => ({ code: course.code || '', name: course.name, credits: course.credits, preferred: Boolean(course.isStarred) })) })) }),
+            body: JSON.stringify({
+              scenarios: result.scenarios.map((scenario, index) => ({
+                id: String(index),
+                credits: scenario.totalCredits,
+                courses: scenario.courses.map(course => ({
+                  code: course.code || '',
+                  name: course.name,
+                  credits: course.credits,
+                  preferred: Boolean(course.isStarred)
+                }))
+              }))
+            })
           });
           if (!response.ok) throw new Error('HTTP ' + response.status);
-          const webResult = await response.json() as { success?: boolean; rankedScenarioIds?: string[]; model?: string };
+          const webResult = await response.json() as { success?: boolean; rankedScenarioIds?: string[] };
           if (webResult.success && webResult.rankedScenarioIds?.length) {
             const order = new Map(webResult.rankedScenarioIds.map((id, index) => [Number(id), index]));
             ranked = [...result.scenarios].sort((a, b) => {
@@ -324,15 +253,13 @@ export const AIPlannerView: React.FC<AIPlannerViewProps> = ({ catalogCourses, un
               source: order.has(result.scenarios.indexOf(item)) ? 'ai-ranked' as const : 'deterministic' as const
             }));
           } else {
-            setNotice({ type: 'info', message: 'سناریوها با موتور قوانین ساخته شدند؛ سرویس مشترک رتبه‌بندی قابل استفاده نبود.' });
+            setNotice({ type: 'info', message: 'سناریوها با موتور قوانین تولید شدند؛ سرویس مشترک AI رتبه‌بندی قابل استفاده‌ای برنگرداند.' });
           }
         } catch {
-          setNotice({ type: 'info', message: 'سناریوها با موتور قوانین ساخته شدند؛ اتصال سرویس مشترک AI در دسترس نبود.' });
+          setNotice({ type: 'info', message: 'سناریوهای معتبر ساخته شدند؛ سرویس مشترک AI موقتاً در دسترس نبود و ترتیب قطعی حفظ شد.' });
         }
-      } else if (!isElectron) {
-        setNotice({ type: 'info', message: 'موتور قوانین محلی فعال است. سرویس مشترک رتبه‌بندی AI هنوز برای این نسخه وب تنظیم نشده است.' });
       } else {
-        setNotice({ type: 'info', message: 'سناریوها با موتور قوانین محلی تولید شدند. برای رتبه‌بندی AI، تنظیمات ارائه‌دهنده را تکمیل کن.' });
+        setNotice({ type: 'info', message: 'سناریوهای معتبر با موتور قوانین ساخته شدند؛ آدرس سرویس مشترک AI هنوز در نسخه نصب‌شده تنظیم نشده است.' });
       }
       setScenarios(ranked);
       if (result.warnings.length) setParseWarnings(previous => [...previous, ...result.warnings]);
@@ -504,27 +431,9 @@ export const AIPlannerView: React.FC<AIPlannerViewProps> = ({ catalogCourses, un
           <p className="text-[11px] text-slate-500">اگر حداقل و حداکثر برابر باشند، فقط سناریوهایی با دقیقاً همان تعداد واحد ساخته می‌شوند.</p>
         </div>
 
-        <div className="rounded-2xl border border-slate-200 dark:border-[#303137] p-4 space-y-3">
-          <div className="flex items-center gap-2"><LockKeyhole className="w-4 h-4 text-emerald-600" /><h2 className="text-sm font-extrabold text-slate-800 dark:text-slate-100">تنظیمات اتصال هوش مصنوعی</h2></div>
-          {!isElectron ? <p className="text-xs text-amber-700 dark:text-amber-300">در نسخه وب، رتبه‌بندی AI از طریق سرویس امن مشترک Cloudflare انجام می‌شود؛ کلید ارائه‌دهنده داخل مرورگر قرار نمی‌گیرد. تا زمان تنظیم آدرس سرویس، موتور قطعی قوانین فعال است.</p> : <>
-            <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300">Base URL
-              <input dir="ltr" value={baseUrl} onChange={event => setBaseUrl(event.target.value)} placeholder="https://api.example.com/v1" className="mt-1 w-full rounded-xl border border-slate-200 dark:border-[#383a40] bg-slate-50 dark:bg-[#111214] p-2.5 text-xs" />
-            </label>
-            <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300">کلید API
-              <input type="password" dir="ltr" value={apiKey} onChange={event => setApiKey(event.target.value)} placeholder={keyConfigured ? 'برای حفظ کلید قبلی خالی بگذار' : 'کلید API را وارد کن'} autoComplete="off" className="mt-1 w-full rounded-xl border border-slate-200 dark:border-[#383a40] bg-slate-50 dark:bg-[#111214] px-3 py-2.5 text-xs text-left placeholder:text-left" />
-            </label>
-            <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300">Model
-              <input dir="ltr" value={modelName} onChange={event => setModelName(event.target.value)} placeholder="model-name" className="mt-1 w-full rounded-xl border border-slate-200 dark:border-[#383a40] bg-slate-50 dark:bg-[#111214] p-2.5 text-xs" />
-            </label>
-            <p className="text-[11px] text-slate-500">هر سرویس سازگار با OpenAI Chat Completions با واردکردن Base URL، کلید API و نام مدل قابل استفاده است. کلید فقط با رمزنگاری امن سیستم‌عامل ذخیره می‌شود؛ Base URL و مدل به‌صورت تنظیمات محلی نگهداری می‌شوند.</p>
-            {!secureStorageAvailable && <p className="text-xs text-rose-600">ذخیره‌سازی امن سیستم‌عامل در دسترس نیست؛ کلید ذخیره نخواهد شد.</p>}
-            <div className="flex flex-wrap items-center gap-2">
-              <button type="button" disabled={busy || !secureStorageAvailable || !baseUrl.trim() || !modelName.trim()} onClick={saveApiKey} className="rounded-xl bg-slate-800 dark:bg-slate-200 text-white dark:text-slate-900 px-4 py-2.5 text-xs font-bold disabled:opacity-50"><KeyRound className="w-3.5 h-3.5 inline ml-1" />ذخیره تنظیمات</button>
-              <span className="text-[11px] text-slate-500">{keyConfigured ? 'کلید روی این دستگاه ذخیره شده است.' : 'کلیدی ذخیره نشده است.'}</span>
-              <button type="button" disabled={busy || !keyConfigured} onClick={testApi} className="text-xs font-bold text-indigo-600 dark:text-emerald-400 disabled:opacity-40">آزمون اتصال</button>
-              <button type="button" disabled={busy || !keyConfigured} onClick={removeApiKey} className="text-xs font-bold text-rose-600 disabled:opacity-40"><Trash2 className="w-3 h-3 inline ml-1" />حذف کلید</button>
-            </div>
-          </>}
+        <div className="rounded-2xl border border-emerald-200 dark:border-emerald-900/50 bg-emerald-50/60 dark:bg-emerald-950/15 p-4 space-y-2">
+          <div className="flex items-center gap-2"><Sparkles className="w-4 h-4 text-emerald-600 dark:text-emerald-400" /><h2 className="text-sm font-extrabold text-slate-800 dark:text-slate-100">سرویس هوش مصنوعی یکپارچه</h2></div>
+          <p className="text-xs leading-6 text-slate-600 dark:text-slate-300">همه نسخه‌ها از سرویس مرکزی UniSchedule استفاده می‌کنند. ارائه‌دهنده، مدل و کلید API توسط مدیر سرویس تنظیم می‌شوند و امکان تغییر آن‌ها از داخل برنامه وجود ندارد. اگر سرویس در دسترس نباشد، سناریوهای معتبر همچنان با موتور قطعی قوانین تولید می‌شوند.</p>
         </div>
 
         {notice && <div className={`rounded-xl border p-3 flex items-start gap-2 text-xs leading-6 ${notice.type === 'error' ? 'border-rose-200 bg-rose-50 text-rose-700 dark:bg-rose-950/20 dark:text-rose-300' : notice.type === 'success' ? 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:bg-emerald-950/20 dark:text-emerald-300' : 'border-sky-200 bg-sky-50 text-sky-700 dark:bg-sky-950/20 dark:text-sky-300'}`}>
