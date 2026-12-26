@@ -3,7 +3,7 @@ import type { AcademicStatus } from './academic/types';
 export interface StoredAcademicReports {
   report271: string;
   report272: string;
-  universityId: 'nit';
+  universityId?: 'nit';
   report271Name?: string;
   report272Name?: string;
   statusOverrides: Record<string, AcademicStatus>;
