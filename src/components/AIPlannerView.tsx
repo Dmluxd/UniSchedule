@@ -3,6 +3,7 @@ import { AlertCircle, CheckCircle2, FileUp, KeyRound, Loader2, LockKeyhole, Spar
 import type { Course, SchedulePlan } from '../types/schedule';
 import { generateValidScenarios, parseNitAcademicReports, normalizeAcademicStatus, type AcademicProfile, type AcademicStatus, type GeneratedScenario } from '../utils/academic';
 import { toPersianDigits } from '../utils/timeUtils';
+import { getAcademicReports, saveAcademicReports } from '../utils/academicReportsStorage';
 
 interface AIPlannerViewProps {
   catalogCourses: Course[];
@@ -30,10 +31,48 @@ export const AIPlannerView: React.FC<AIPlannerViewProps> = ({ catalogCourses, un
   const [secureStorageAvailable, setSecureStorageAvailable] = useState(false);
   const [modelName, setModelName] = useState('glm-5.3-flash-free');
   const [busy, setBusy] = useState(false);
+  const [reportsStorageReady, setReportsStorageReady] = useState(false);
 
   const isElectron = typeof window !== 'undefined' && Boolean(window.electronAPI?.isElectron);
   const canGenerate = Boolean(profile && catalogCourses.length && minCredits >= 12 && maxCredits <= 24 && minCredits <= maxCredits);
   const totalCurriculumCredits = useMemo(() => profile?.curriculum.reduce((sum, item) => sum + item.credits, 0) || 0, [profile]);
+
+  React.useEffect(() => {
+    let cancelled = false;
+    getAcademicReports().then(saved => {
+      if (cancelled) return;
+      if (saved) {
+        setReport271(saved.report271 || '');
+        setReport272(saved.report272 || '');
+        setReport271Name(saved.report271Name || '');
+        setReport272Name(saved.report272Name || '');
+        setStatusOverrides(saved.statusOverrides || {});
+        if (saved.report271?.trim() && saved.report272?.trim()) {
+          try {
+            const parsed = parseNitAcademicReports(saved.report271, saved.report272, saved.statusOverrides || {});
+            setDetectedStatusLabels(Array.from(new Set(parsed.history.map(item => item.rawStatus).filter((value): value is string => Boolean(value)))));
+            setParseWarnings(parsed.warnings);
+            if (parsed.curriculum.length && parsed.history.length) {
+              setProfile({ universityId: 'nit', curriculum: parsed.curriculum, history: parsed.history });
+              setNotice({ type: 'success', message: 'گزارش‌های ذخیره‌شده ۲۷۱ و ۲۷۲ بازیابی و دوباره پردازش شدند.' });
+            } else {
+              setNotice({ type: 'info', message: 'گزارش‌های قبلی بازیابی شدند؛ برای استفاده، آن‌ها را دوباره پردازش و بررسی کن.' });
+            }
+          } catch {
+            setNotice({ type: 'error', message: 'گزارش‌های ذخیره‌شده بازیابی شدند، اما پردازش خودکار آن‌ها ناموفق بود.' });
+          }
+        }
+      }
+      setReportsStorageReady(true);
+    }).catch(() => { if (!cancelled) setReportsStorageReady(true); });
+    return () => { cancelled = true; };
+  }, []);
+
+  React.useEffect(() => {
+    if (!reportsStorageReady) return;
+    saveAcademicReports({ report271, report272, report271Name, report272Name, statusOverrides })
+      .catch(() => setNotice({ type: 'error', message: 'ذخیره گزارش‌های تحصیلی روی دستگاه انجام نشد.' }));
+  }, [reportsStorageReady, report271, report272, report271Name, report272Name, statusOverrides]);
 
   React.useEffect(() => {
     if (!window.electronAPI?.isElectron) return;
