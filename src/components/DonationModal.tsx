@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Coffee, Heart, Sparkles, ExternalLink, X, CheckSquare, Square } from 'lucide-react';
+import { CREATOR_INFO } from '../config/creator';
 
 interface DonationModalProps {
   isOpen: boolean;
@@ -7,8 +8,6 @@ interface DonationModalProps {
   onClose: (dontShowAgain?: boolean) => void;
   showDontShowAgainOption?: boolean;
 }
-
-const REYMIT_URL = 'https://reymit.ir/unischedule';
 
 export const DonationModal: React.FC<DonationModalProps> = ({
   isOpen,
@@ -30,7 +29,7 @@ export const DonationModal: React.FC<DonationModalProps> = ({
     onClose(dontShowAgain);
   };
 
-  const handleGoToReymit = () => {
+  const handleDonate = () => {
     // When user chooses to donate, suppress future auto-popups
     onClose(true);
   };
@@ -97,7 +96,7 @@ export const DonationModal: React.FC<DonationModalProps> = ({
           </p>
           <div className="text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-1">
             <span>🔒</span>
-            <span>پرداخت امن و مطمئن از طریق درگاه شتاب رِیمیت (Reymit)</span>
+            <span>پرداخت امن و مطمئن از طریق درگاه پرداخت</span>
           </div>
         </div>
 
@@ -127,14 +126,14 @@ export const DonationModal: React.FC<DonationModalProps> = ({
         <div className="relative z-10 pt-2 flex flex-col sm:flex-row items-center gap-2.5 border-t border-slate-100 dark:border-[#2a2b30]">
           {/* External Donate Link */}
           <a
-            href={REYMIT_URL}
+            href={CREATOR_INFO.donationUrl}
             target="_blank"
             rel="noopener noreferrer"
-            onClick={handleGoToReymit}
+            onClick={handleDonate}
             className="w-full sm:flex-1 py-3 px-4 bg-gradient-to-r from-amber-500 via-orange-500 to-amber-600 hover:from-amber-600 hover:via-orange-600 hover:to-amber-700 text-white rounded-2xl text-xs sm:text-sm font-black transition-all shadow-lg shadow-orange-500/20 hover:shadow-orange-500/35 active:scale-95 flex items-center justify-center gap-2 cursor-pointer text-center whitespace-nowrap"
           >
             <Coffee className="w-4 h-4" />
-            <span>ورود به درگاه دونیت رِیمیت</span>
+            <span>حمایت مالی از توسعه برنامه</span>
             <ExternalLink className="w-3.5 h-3.5 opacity-80" />
           </a>
 
