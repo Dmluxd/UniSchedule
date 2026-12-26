@@ -118,3 +118,14 @@ test('planner rejects a combination with overlapping class sessions', () => {
   ], data, { minCredits: 6, maxCredits: 6, maxScenarios: 2 });
   assert.equal(result.scenarios.length, 0);
 });
+
+
+test('only one main Maaref course may be selected in a term', () => {
+  const maarefA = { ...curriculumCourse('11111'), courseType: 'معارف اصلی' };
+  const maarefB = { ...curriculumCourse('22222'), courseType: 'معارف اصلی' };
+  const ordinary = { ...curriculumCourse('33333'), courseType: 'تخصصی' };
+  const data = profile('nit', [maarefA, maarefB, ordinary]);
+  assert.equal(evaluateCourseEligibility(maarefA, data, new Set(['22222'])).eligible, false);
+  assert.equal(evaluateCourseEligibility(maarefA, data, new Set(['33333'])).eligible, true);
+  assert.equal(evaluateCourseEligibility(maarefA, data).eligible, true);
+});
