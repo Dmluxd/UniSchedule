@@ -133,6 +133,22 @@ test('only one main Maaref course may be selected in a term', () => {
   assert.equal(evaluateCourseEligibility(maarefA, data).eligible, true);
 });
 
+test('planner allows at most one course from the Maaref faculty based on report 110 faculty', () => {
+  const data = profile('nit', [
+    curriculumCourse('11111'), curriculumCourse('22222'), curriculumCourse('33333')
+  ]);
+  const result = generateValidScenarios([
+    { ...offering('11111'), faculty: 'دانشکده معارف اسلامی' },
+    { ...offering('22222'), faculty: 'دانشكده معارف اسلامی' },
+    { ...offering('33333'), faculty: 'دانشکده مهندسی برق و کامپیوتر' }
+  ], data, { minCredits: 6, maxCredits: 6, maxScenarios: 20 });
+  assert.ok(result.scenarios.length > 0);
+  for (const scenario of result.scenarios) {
+    const maarefCount = scenario.courses.filter(course => (course.faculty || '').replace(/[ي]/g, 'ی').replace(/[ك]/g, 'ک').includes('معارف')).length;
+    assert.ok(maarefCount <= 1, 'a scenario must not contain more than one Maaref faculty course');
+  }
+});
+
 
 
 test('women students can select women and mixed groups, excluding men and unknown groups', () => {
