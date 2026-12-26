@@ -82,21 +82,21 @@ export const DonationModal: React.FC<DonationModalProps> = ({
         {/* Humorous & Friendly Copy Card */}
         <div className="relative z-10 bg-amber-500/5 dark:bg-amber-500/10 border border-amber-200/70 dark:border-amber-800/40 rounded-2xl p-4 text-right space-y-2.5">
           <p className="text-sm font-black text-amber-950 dark:text-amber-200 leading-relaxed">
-            خوشگل بلا، یعنی می‌خوای بگی استفاده از <span className="text-amber-600 dark:text-amber-400 font-black">یونی‌اسکجول</span> رو دوست داشتی و کلی به کارت اومد، ولی نمی‌خوای یه فنجون قهوه مهمونم کنی؟ 😄
+            اگر UniSchedule به برنامه‌ریزی انتخاب واحدت کمک کرده، حمایتت می‌تونه به هوشمندتر شدنش کمک کنه. ☕
           </p>
           <p className="text-xs sm:text-sm font-bold text-slate-700 dark:text-slate-300 leading-relaxed">
-            اگه شیک نوتلا باشه که چه بهتر! 🥤🍫 (((:
+            حمایت‌های شما مستقیماً به توسعه قابلیت‌های هوش مصنوعی، بهبود موتور برنامه‌ریزی و تأمین هزینه API مدل‌های هوش مصنوعی کمک می‌کند.
           </p>
         </div>
 
         {/* Sincere Informational Subtext */}
         <div className="relative z-10 text-xs leading-relaxed text-slate-600 dark:text-slate-400 space-y-2 text-right">
           <p>
-            یونی‌اسکجول یک پروژه دانشجویی رایگان و متن‌باز (Open Source) است. دونیت و حمایت مالی شما، هرچند کوچک، به من کلی انرژی میده که به توسعه این برنامه ادامه بدم و یه خستگی به در کنم ❤️.
+            UniSchedule رایگان و متن‌باز است. کمک‌های مالی شما صرف توسعه قابلیت‌های هوشمندسازی، آزمایش و بهبود مدل‌ها و تأمین هزینه مصرف API می‌شود تا امکانات هوشمند برنامه برای کاربران قابل‌استفاده و پایدار باقی بماند. حتی حمایت کوچک شما در ادامه این مسیر اثرگذار است. ❤️
           </p>
           <div className="text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-1">
             <span>🔒</span>
-            <span>پرداخت امن و مطمئن از طریق درگاه پرداخت</span>
+            <span>حمایت مالی از طریق درگاه Reymit</span>
           </div>
         </div>
 
