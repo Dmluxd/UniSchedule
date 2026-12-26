@@ -1,8 +1,8 @@
 {
   "name": "unischedule",
-  "version": "1.6.1",
+  "version": "1.6.2",
   "description": "UniSchedule - برنامه‌ریز مدرن انتخاب واحد و تقویم دانشگاه",
-  "author": "Ali Mohamadi <alimhm@aut.ac.ir>",
+  "author": "Alireza Karimpoor <AlirezaKarimpoor@stu.nit.ac.ir>",
   "license": "GPL-3.0-or-later",
   "type": "module",
   "main": "electron/main.cjs",
@@ -22,8 +22,8 @@
     "publish": [
       {
         "provider": "github",
-        "owner": "AliMhM20",
-        "repo": "unischedule"
+        "owner": "Dmluxd",
+        "repo": "UniSchedule"
       }
     ],
     "directories": {
