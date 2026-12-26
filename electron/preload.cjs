@@ -10,7 +10,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
   cancelDownload: () => ipcRenderer.invoke('cancel-download'),
   quitAndInstall: () => ipcRenderer.invoke('quit-and-install'),
   getAiKeyStatus: () => ipcRenderer.invoke('ai-key-status'),
-  saveAiKey: (key) => ipcRenderer.invoke('save-ai-key', key),
+  saveAiSettings: (settings) => ipcRenderer.invoke('save-ai-settings', settings),
   removeAiKey: () => ipcRenderer.invoke('remove-ai-key'),
   testAiConnection: () => ipcRenderer.invoke('test-ai-connection'),
   rankAiScenarios: (payload) => ipcRenderer.invoke('rank-ai-scenarios', payload),
