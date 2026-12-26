@@ -18,8 +18,7 @@ export const AIPlannerView: React.FC<AIPlannerViewProps> = ({ catalogCourses, un
   const [minCredits, setMinCredits] = useState(12);
   const [maxCredits, setMaxCredits] = useState(24);
   const selectedUniversity = universityId as UniversityId | undefined;
-  const [provider, setProvider] = useState('byNara');
-  const [baseUrl, setBaseUrl] = useState('https://router.bynara.id/v1');
+  const [baseUrl, setBaseUrl] = useState('');
   const [report271, setReport271] = useState('');
   const [report272, setReport272] = useState('');
   const [report271Name, setReport271Name] = useState('');
@@ -91,8 +90,7 @@ export const AIPlannerView: React.FC<AIPlannerViewProps> = ({ catalogCourses, un
       setKeyConfigured(status.configured);
       setSecureStorageAvailable(status.secureStorageAvailable);
       setModelName(status.model);
-      setProvider(status.provider || 'byNara');
-      setBaseUrl(status.baseUrl || 'https://router.bynara.id/v1');
+      setBaseUrl(status.baseUrl || '');
     }).catch(() => setNotice({ type: 'error', message: 'وضعیت تنظیمات اتصال هوش مصنوعی دریافت نشد.' }));
   }, []);
 
@@ -146,7 +144,7 @@ export const AIPlannerView: React.FC<AIPlannerViewProps> = ({ catalogCourses, un
     }
     setBusy(true);
     try {
-      const result = await window.electronAPI.saveAiSettings({ provider, baseUrl, model: modelName, apiKey: apiKey.trim() });
+      const result = await window.electronAPI.saveAiSettings({ baseUrl, model: modelName, apiKey: apiKey.trim() });
       if (!result.success) throw new Error(result.error || 'ذخیره کلید انجام نشد.');
       setApiKey('');
       setKeyConfigured(true);
@@ -162,7 +160,7 @@ export const AIPlannerView: React.FC<AIPlannerViewProps> = ({ catalogCourses, un
     try {
       const result = await window.electronAPI.testAiConnection();
       setNotice(result.success
-        ? { type: 'success', message: `اتصال به ${provider} و مدل ${result.model} موفق بود.` }
+        ? { type: 'success', message: `اتصال به سرویس هوش مصنوعی و مدل ${result.model} موفق بود.` }
         : { type: 'error', message: result.error || 'اتصال ناموفق بود.' });
     } catch { setNotice({ type: 'error', message: 'آزمون اتصال ناموفق بود.' }); }
     finally { setBusy(false); }
@@ -421,23 +419,16 @@ export const AIPlannerView: React.FC<AIPlannerViewProps> = ({ catalogCourses, un
         <div className="rounded-2xl border border-slate-200 dark:border-[#303137] p-4 space-y-3">
           <div className="flex items-center gap-2"><LockKeyhole className="w-4 h-4 text-emerald-600" /><h2 className="text-sm font-extrabold text-slate-800 dark:text-slate-100">تنظیمات اتصال هوش مصنوعی</h2></div>
           {!isElectron ? <p className="text-xs text-amber-700 dark:text-amber-300">در نسخه وب، رتبه‌بندی AI از طریق سرویس امن مشترک Cloudflare انجام می‌شود؛ کلید ارائه‌دهنده داخل مرورگر قرار نمی‌گیرد. تا زمان تنظیم آدرس سرویس، موتور قطعی قوانین فعال است.</p> : <>
-            <div className="grid sm:grid-cols-2 gap-2">
-              <label className="text-[11px] font-bold text-slate-600 dark:text-slate-300">ارائه‌دهنده
-                <select value={provider} onChange={event => { const value = event.target.value; setProvider(value); if (value === 'byNara') { setBaseUrl('https://router.bynara.id/v1'); setModelName('glm-5.3-flash-free'); } else if (value === 'OpenAI') { setBaseUrl('https://api.openai.com/v1'); setModelName('gpt-4o-mini'); } else if (value === 'OpenRouter') { setBaseUrl('https://openrouter.ai/api/v1'); setModelName('openai/gpt-4o-mini'); } }} className="mt-1 w-full rounded-xl border border-slate-200 dark:border-[#383a40] bg-slate-50 dark:bg-[#111214] p-2.5 text-xs">
-                  <option value="byNara">byNara</option><option value="OpenAI">OpenAI</option><option value="OpenRouter">OpenRouter</option><option value="سازگار با OpenAI">سرویس سفارشی / سازگار با OpenAI</option>
-                </select>
-              </label>
-              <label className="text-[11px] font-bold text-slate-600 dark:text-slate-300">نام مدل
-                <input dir="ltr" value={modelName} onChange={event => setModelName(event.target.value)} placeholder="model-name" className="mt-1 w-full rounded-xl border border-slate-200 dark:border-[#383a40] bg-slate-50 dark:bg-[#111214] p-2.5 text-xs" />
-              </label>
-            </div>
             <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300">Base URL
-              <input dir="ltr" value={baseUrl} onChange={event => setBaseUrl(event.target.value)} placeholder="https://your-provider.example/v1" className="mt-1 w-full rounded-xl border border-slate-200 dark:border-[#383a40] bg-slate-50 dark:bg-[#111214] p-2.5 text-xs" />
+              <input dir="ltr" value={baseUrl} onChange={event => setBaseUrl(event.target.value)} placeholder="https://api.example.com/v1" className="mt-1 w-full rounded-xl border border-slate-200 dark:border-[#383a40] bg-slate-50 dark:bg-[#111214] p-2.5 text-xs" />
             </label>
             <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300">کلید API
               <input type="password" value={apiKey} onChange={event => setApiKey(event.target.value)} placeholder={keyConfigured ? 'برای حفظ کلید قبلی خالی بگذار' : 'کلید API را وارد کن'} autoComplete="off" className="mt-1 w-full rounded-xl border border-slate-200 dark:border-[#383a40] bg-slate-50 dark:bg-[#111214] px-3 py-2.5 text-xs" />
             </label>
-            <p className="text-[11px] text-slate-500">هر ارائه‌دهنده سازگار با قالب OpenAI Chat Completions قابل استفاده است. کلید فقط با رمزنگاری امن سیستم‌عامل ذخیره می‌شود؛ Base URL و مدل به‌صورت تنظیمات محلی نگهداری می‌شوند.</p>
+            <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300">Model
+              <input dir="ltr" value={modelName} onChange={event => setModelName(event.target.value)} placeholder="model-name" className="mt-1 w-full rounded-xl border border-slate-200 dark:border-[#383a40] bg-slate-50 dark:bg-[#111214] p-2.5 text-xs" />
+            </label>
+            <p className="text-[11px] text-slate-500">هر سرویس سازگار با OpenAI Chat Completions با واردکردن Base URL، کلید API و نام مدل قابل استفاده است. کلید فقط با رمزنگاری امن سیستم‌عامل ذخیره می‌شود؛ Base URL و مدل به‌صورت تنظیمات محلی نگهداری می‌شوند.</p>
             {!secureStorageAvailable && <p className="text-xs text-rose-600">ذخیره‌سازی امن سیستم‌عامل در دسترس نیست؛ کلید ذخیره نخواهد شد.</p>}
             <div className="flex flex-wrap items-center gap-2">
               <button type="button" disabled={busy || !secureStorageAvailable || !baseUrl.trim() || !modelName.trim()} onClick={saveApiKey} className="rounded-xl bg-slate-800 dark:bg-slate-200 text-white dark:text-slate-900 px-4 py-2.5 text-xs font-bold disabled:opacity-50"><KeyRound className="w-3.5 h-3.5 inline ml-1" />ذخیره تنظیمات</button>
