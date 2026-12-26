@@ -12,14 +12,16 @@ const inProgressStatuses = new Set(['در حال اخذ', 'درحال اخذ', '
 
 export function normalizeAcademicStatus(raw?: string, overrides: Record<string, AcademicStatus> = {}): AcademicStatus {
   const value = (raw || '').trim().replace(/[ي]/g, 'ی').replace(/[ك]/g, 'ک').replace(/\s+/g, ' ');
+  // These two report-272 semantics are authoritative and cannot be overridden.
+  if (!value) return 'unknown';
+  if (value === 'مصوب') return 'passed';
   const override = overrides[value] ?? overrides[value.toLowerCase()];
   if (override) return override;
   if (passedStatuses.has(value.toLowerCase())) return 'passed';
   if (failedStatuses.has(value.toLowerCase())) return 'failed';
   if (droppedStatuses.has(value.toLowerCase())) return 'dropped';
   if (inProgressStatuses.has(value.toLowerCase())) return 'in_progress';
-  if (value === 'مصوب') return 'passed';
-  // An empty or unrecognized status means only that passing is not established.
+  // An unrecognized status means only that passing is not established.
   // It must never be interpreted as a failed attempt or trigger a prerequisite exception.
   return 'unknown';
 }
