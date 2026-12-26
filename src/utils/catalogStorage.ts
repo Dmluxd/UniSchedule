@@ -8,7 +8,7 @@ export interface StoredCatalogSource {
 }
 
 const DB_NAME = 'UniSchedule_DB';
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 const STORE_NAME = 'catalog_sources';
 const FALLBACK_KEY = 'unischedule_raw_sources_v1';
 
@@ -24,6 +24,9 @@ function openDB(): Promise<IDBDatabase> {
       const db = (event.target as IDBOpenDBRequest).result;
       if (!db.objectStoreNames.contains(STORE_NAME)) {
         db.createObjectStore(STORE_NAME, { keyPath: 'id' });
+      }
+      if (!db.objectStoreNames.contains('academic_reports')) {
+        db.createObjectStore('academic_reports', { keyPath: 'id' });
       }
     };
 
