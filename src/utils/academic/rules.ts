@@ -18,7 +18,9 @@ export function normalizeAcademicStatus(raw?: string, overrides: Record<string, 
   if (failedStatuses.has(value.toLowerCase())) return 'failed';
   if (droppedStatuses.has(value.toLowerCase())) return 'dropped';
   if (inProgressStatuses.has(value.toLowerCase())) return 'in_progress';
-  // In particular, "مصوب" is intentionally not guessed to mean passed.
+  if (value === 'مصوب') return 'passed';
+  // An empty or unrecognized status means only that passing is not established.
+  // It must never be interpreted as a failed attempt or trigger a prerequisite exception.
   return 'unknown';
 }
 
@@ -36,10 +38,6 @@ function historyStatus(profile: AcademicProfile, code: string): AcademicStatus[]
 
 function hasPassed(profile: AcademicProfile, code: string): boolean {
   return historyStatus(profile, code).includes('passed');
-}
-
-function hasFailed(profile: AcademicProfile, code: string): boolean {
-  return historyStatus(profile, code).includes('failed');
 }
 
 function relationCodes(course: CurriculumCourse, kind: AcademicRelation['kind']): string[] {
@@ -98,15 +96,9 @@ export function evaluateCourseEligibility(
   for (const prerequisiteCode of relationCodes(course, 'prerequisite')) {
     if (isRequirementPassed(profile, prerequisiteCode)) continue;
 
-    const failedBefore = hasFailed(profile, prerequisiteCode);
-    if (profile.universityId === 'nit' && failedBefore) {
-      mandatoryConcurrentCodes.push(prerequisiteCode);
-      if (!selectedCodes.has(prerequisiteCode) && !availableCodes.has(prerequisiteCode)) {
-        reasons.push(`درس پیش‌نیاز مردودی ${prerequisiteCode} باید هم‌زمان با این درس تکرار شود.`);
-      }
-      continue;
-    }
-
+    // A prerequisite is a strict precedence relation from the curriculum:
+    // it must already be passed in a previous term. Neither an unpassed/blank
+    // history status nor a failed status may convert it into a corequisite.
     reasons.push(`پیش‌نیاز ${prerequisiteCode} باید در ترم‌های گذشته با موفقیت گذرانده شده باشد.`);
   }
 
