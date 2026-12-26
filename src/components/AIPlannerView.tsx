@@ -32,7 +32,7 @@ export const AIPlannerView: React.FC<AIPlannerViewProps> = ({ catalogCourses, un
   const [apiKey, setApiKey] = useState('');
   const [keyConfigured, setKeyConfigured] = useState(false);
   const [secureStorageAvailable, setSecureStorageAvailable] = useState(false);
-  const [modelName, setModelName] = useState('glm-5.3-flash-free');
+  const [modelName, setModelName] = useState('');
   const [busy, setBusy] = useState(false);
   const [reportsStorageReady, setReportsStorageReady] = useState(false);
 
