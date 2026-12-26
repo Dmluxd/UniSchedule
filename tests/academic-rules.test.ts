@@ -21,7 +21,9 @@ const offering = (code: string, sessions: Course['sessions'] = []): Course => ({
 
 test('مصوب means passed, while a blank status remains unknown', () => {
   assert.equal(normalizeAcademicStatus('مصوب'), 'passed');
+  assert.equal(normalizeAcademicStatus('مصوب', { مصوب: 'failed' }), 'passed');
   assert.equal(normalizeAcademicStatus(''), 'unknown');
+  assert.equal(normalizeAcademicStatus('', { '': 'passed' }), 'unknown');
   assert.equal(normalizeAcademicStatus('مردود'), 'failed');
   assert.equal(normalizeAcademicStatus('حذف'), 'dropped');
   assert.equal(normalizeAcademicStatus('مصوب', { مصوب: 'passed' }), 'passed');
