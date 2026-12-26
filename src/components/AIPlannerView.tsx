@@ -51,7 +51,7 @@ export const AIPlannerView: React.FC<AIPlannerViewProps> = ({ catalogCourses, un
     else { setReport272(value); setReport272Name(file.name); }
     setProfile(null);
     setScenarios([]);
-    setNotice({ type: 'info', message: 'گزارش بارگذاری شد؛ برای تحلیل، هر دو گزارش را پردازش کن.' });
+    setNotice({ type: 'info', message: 'محتوای گزارش دریافت شد؛ برای تحلیل، هر دو گزارش را پردازش کن.' });
   };
 
   const parseReports = () => {
@@ -218,7 +218,7 @@ export const AIPlannerView: React.FC<AIPlannerViewProps> = ({ catalogCourses, un
           <div className="w-12 h-12 rounded-2xl bg-indigo-50 dark:bg-emerald-950/30 text-indigo-600 dark:text-emerald-400 flex items-center justify-center shrink-0"><Sparkles className="w-6 h-6" /></div>
           <div>
             <h1 className="text-lg font-black text-slate-900 dark:text-slate-100">تولید هوشمند سناریوهای انتخاب واحد</h1>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-6">گزارش‌ها را وارد کن، بازه واحد را تعیین کن و سناریوهای قابل اخذ را بساز. دانشجو با مدل گفتگو نمی‌کند؛ مدل فقط سناریوهای از قبل اعتبارسنجی‌شده را رتبه‌بندی می‌کند.</p>
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-6">گزارش‌های ۲۷۱ و ۲۷۲ را با آپلود فایل HTML یا Paste کردن OuterHTML وارد کن، بازه واحد را تعیین کن و سناریوهای قابل اخذ را بساز. دانشجو با مدل گفتگو نمی‌کند؛ مدل فقط سناریوهای از قبل اعتبارسنجی‌شده را رتبه‌بندی می‌کند.</p>
           </div>
         </div>
 
@@ -226,14 +226,22 @@ export const AIPlannerView: React.FC<AIPlannerViewProps> = ({ catalogCourses, un
           <label className="rounded-2xl border border-slate-200 dark:border-[#303137] p-4 space-y-2">
             <span className="block text-sm font-bold text-slate-800 dark:text-slate-100">گزارش ۲۷۱ — چارت و روابط دروس</span>
             <span className="block text-[11px] text-slate-500">پیش‌نیاز، هم‌نیاز، متضاد و معادل</span>
-            <input type="file" accept=".html,.htm,text/html" onChange={event => readFile(event.target.files?.[0], '271')} className="block w-full text-xs" />
+            <input type="file" accept=".html,.htm,text/html,.txt,text/plain" onChange={event => readFile(event.target.files?.[0], '271')} className="block w-full text-xs" />
             {report271Name && <span className="text-[11px] text-emerald-600">{report271Name}</span>}
+            <div className="border-t border-slate-200 dark:border-[#303137] pt-3 space-y-2">
+              <p className="text-[11px] font-bold text-slate-500">یا کد کامل HTML گزارش ۲۷۱ (OuterHTML) را مستقیماً اینجا Paste کن:</p>
+              <textarea value={report271} onChange={event => { setReport271(event.target.value); setReport271Name(''); setProfile(null); setScenarios([]); }} placeholder="<!DOCTYPE html> ... یا <html> ... </html>" dir="ltr" spellCheck={false} className="w-full h-28 rounded-xl border border-slate-200 dark:border-[#383a40] bg-slate-50 dark:bg-[#111214] p-3 text-left text-[11px] font-mono resize-y" />
+            </div>
           </label>
           <label className="rounded-2xl border border-slate-200 dark:border-[#303137] p-4 space-y-2">
             <span className="block text-sm font-bold text-slate-800 dark:text-slate-100">گزارش ۲۷۲ — سوابق تحصیلی</span>
             <span className="block text-[11px] text-slate-500">وضعیت درس، ترم اخذ و نمره</span>
-            <input type="file" accept=".html,.htm,text/html" onChange={event => readFile(event.target.files?.[0], '272')} className="block w-full text-xs" />
+            <input type="file" accept=".html,.htm,text/html,.txt,text/plain" onChange={event => readFile(event.target.files?.[0], '272')} className="block w-full text-xs" />
             {report272Name && <span className="text-[11px] text-emerald-600">{report272Name}</span>}
+            <div className="border-t border-slate-200 dark:border-[#303137] pt-3 space-y-2">
+              <p className="text-[11px] font-bold text-slate-500">یا کد کامل HTML گزارش ۲۷۲ (OuterHTML) را مستقیماً اینجا Paste کن:</p>
+              <textarea value={report272} onChange={event => { setReport272(event.target.value); setReport272Name(''); setProfile(null); setScenarios([]); }} placeholder="<!DOCTYPE html> ... یا <html> ... </html>" dir="ltr" spellCheck={false} className="w-full h-28 rounded-xl border border-slate-200 dark:border-[#383a40] bg-slate-50 dark:bg-[#111214] p-3 text-left text-[11px] font-mono resize-y" />
+            </div>
           </label>
         </div>
 
