@@ -114,7 +114,7 @@ export const AIPlannerView: React.FC<AIPlannerViewProps> = ({ catalogCourses, un
     setDraggingReport(null);
     const file = event.dataTransfer.files?.[0];
     if (!file) return;
-    const isHtml = /\\.(html|htm)$/i.test(file.name) || file.type.includes('html') || file.type === 'text/plain';
+    const isHtml = /\.(html|htm)$/i.test(file.name) || file.type.includes('html') || file.type === 'text/plain';
     if (!isHtml) {
       setNotice({ type: 'error', message: 'فرمت فایل نامعتبر است. لطفاً فایل HTML با پسوند html یا htm انتخاب کن.' });
       return;
