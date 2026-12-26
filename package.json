@@ -14,7 +14,9 @@
     "lint": "tsc --noEmit",
     "test": "tsx --test tests/academic-rules.test.ts",
     "electron:dev": "concurrently -k \"vite --port=3000\" \"wait-on tcp:3000 && cross-env ELECTRON_START_URL=http://localhost:3000 NODE_ENV=development electron .\"",
-    "electron:build": "vite build --base=./ && electron-builder"
+    "electron:build": "vite build --base=./ && electron-builder",
+    "worker:dev": "wrangler dev --config cloudflare/wrangler.toml",
+    "worker:deploy": "wrangler deploy --config cloudflare/wrangler.toml"
   },
   "build": {
     "appId": "com.unischedule.app",
