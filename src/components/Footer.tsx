@@ -1,5 +1,5 @@
 import React from 'react';
-import { Mail, Github, Send, Star, Code2, Sparkles, MessageCircle, Coffee, Heart } from 'lucide-react';
+import { Mail, Github, Star, Code2, Sparkles, MessageCircle, Coffee, Heart } from 'lucide-react';
 import { LATEST_ANNOUNCEMENT } from '../data/announcementData';
 import { CREATOR_INFO } from '../config/creator';
 
